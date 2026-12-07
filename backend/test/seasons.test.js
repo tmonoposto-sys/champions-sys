@@ -110,3 +110,19 @@ test('ensureFirstSeason no duplica temporadas', async () => {
     await server.stop();
   }
 });
+
+test('la migración con code no toca otros campeonatos', async () => {
+  const server = await startTestServer();
+  try {
+    await seedLegacy(server.db);
+    await server.db.collection('championships').insertOne({ code: 'OTRA', name: 'Otra', adminUsername: 'admin' });
+    await server.db.collection('teams').insertOne({ championshipCode: 'OTRA', name: 'Ajena', color: '#000' });
+
+    const report = await migrateSeasons(server.db, { apply: true, code: 'LEG' });
+    assert.equal(report.championships, 1);
+    assert.equal(await server.db.collection('seasons').countDocuments({ championshipCode: 'OTRA' }), 0);
+    assert.equal(await server.db.collection('teams').countDocuments({ championshipCode: 'OTRA', seasonId: { $exists: true } }), 0);
+  } finally {
+    await server.stop();
+  }
+});

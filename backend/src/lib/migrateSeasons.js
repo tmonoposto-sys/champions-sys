@@ -4,9 +4,10 @@ const SEASONED_COLLECTIONS = ['teams', 'drivers', 'races', 'results'];
 
 // Convierte los datos actuales en la Temporada 1 de cada campeonato.
 // Sin `apply` solo informa; con `apply` escribe. Ejecutarla dos veces no duplica nada.
-export async function migrateSeasons(db, { apply = false } = {}) {
+export async function migrateSeasons(db, { apply = false, code: onlyCode = null } = {}) {
   const report = { championships: 0, stamped: 0, sealedResults: 0, duplicates: [], invalidNumbers: [] };
-  const championships = await db.collection('championships').find({}).toArray();
+  // Con `code` solo se migra ese campeonato.
+  const championships = await db.collection('championships').find(onlyCode ? { code: onlyCode } : {}).toArray();
 
   for (const championship of championships) {
     const code = championship.code;
