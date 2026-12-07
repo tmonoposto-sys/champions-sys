@@ -117,6 +117,26 @@ export const closeSeason = (code: string, username: string, championDriverId?: s
 export const reopenSeason = (code: string, username: string, seasonId: string) =>
   callApi<{ success: boolean }>("seasons", "reopen", { code, username, seasonId });
 
+// Inscripción de pilotos (enlace público)
+export interface RegistrationInfo {
+  championshipName: string;
+  seasonName: string;
+  open: boolean;
+  teams: Array<{ id: string; name: string; color: string; titulares: number }>;
+  taken: Array<{ number: number; name: string }>;
+  championName: string | null;
+  maxTitulares: number;
+}
+
+export const getRegistrationInfo = (code: string) =>
+  callApi<RegistrationInfo>("registration", "info", { code });
+
+export const submitRegistration = (payload: { code: string; name: string; teamId: string; number: number; color: string }) =>
+  callApi<{ success: boolean; id: string; estado: "Titular" | "Reserva" }>("registration", "submit", payload);
+
+export const setRegistration = (code: string, username: string, open: boolean) =>
+  callApi<{ success: boolean; registrationOpen: boolean }>("seasons", "setRegistration", { code, username, open });
+
 export const createSeason = (code: string, username: string, teamIds: string[], driverIds: string[], championUsesNumberOne: boolean) =>
   callApi<{ success: boolean; id: string; number: number }>("seasons", "create", {
     code, username, teamIds, driverIds, championUsesNumberOne,

@@ -34,6 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { NumberPlate } from "@/components/NumberPlate";
+import { RegistrationLinkCard } from "@/components/RegistrationLinkCard";
 
 const PLATE_COLORS = ["#E10600", "#1E41FF", "#00D2BE", "#FF8700", "#22C55E", "#A855F7", "#FACC15", "#F5F5F5", "#0EA5E9", "#EC4899"];
 
@@ -215,6 +216,8 @@ const DriversPage: React.FC = () => {
           Nuevo Piloto
         </Button>
       </div>
+
+      <RegistrationLinkCard />
 
       {teams.length === 0 && (
         <Card>

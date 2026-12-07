@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Users, Car, MapPin, Trophy, Check, Copy, MessageCircle } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
+import { RegistrationLinkCard } from "@/components/RegistrationLinkCard";
 import { Button } from "@/components/ui/button";
 
 
@@ -46,6 +47,8 @@ const AdminDashboard: React.FC = () => {
           Bienvenido al panel de administración de {championship?.name}
         </p>
       </div>
+
+      <RegistrationLinkCard />
 
       <div data-tour="quick-links" className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {quickLinks.map((link) => (

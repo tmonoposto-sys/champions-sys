@@ -255,3 +255,28 @@ export const createSeason = async (req, res) => {
     handleError(res, error, 'Error creando temporada:');
   }
 };
+
+// Abre o cierra las inscripciones públicas de la temporada en curso.
+export const setRegistration = async (req, res) => {
+  try {
+    const { code, username, open } = req.body;
+    if (!code || !username || typeof open !== 'boolean') {
+      return res.status(400).json({ error: 'Código, usuario y open (booleano) son requeridos' });
+    }
+
+    const db = getDB();
+    const championshipCode = code.toUpperCase();
+    const failure = await authorize(db, championshipCode, username);
+    if (failure) return sendFailure(res, failure);
+
+    const season = await db.collection('seasons').findOne({ championshipCode, status: 'active' });
+    if (!season) {
+      return res.status(409).json({ error: 'No hay una temporada en curso' });
+    }
+
+    await db.collection('seasons').updateOne({ _id: season._id }, { $set: { registrationOpen: open } });
+    res.json({ success: true, registrationOpen: open });
+  } catch (error) {
+    handleError(res, error, 'Error cambiando inscripciones:');
+  }
+};
