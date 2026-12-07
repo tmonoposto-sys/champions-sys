@@ -33,6 +33,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { SearchableSelect } from "@/components/ui/searchable-select";
+import { NumberPlate } from "@/components/NumberPlate";
+
+const PLATE_COLORS = ["#E10600", "#1E41FF", "#00D2BE", "#FF8700", "#22C55E", "#A855F7", "#FACC15", "#F5F5F5", "#0EA5E9", "#EC4899"];
 
 const DriversPage: React.FC = () => {
   const { championship } = useAuth();
@@ -49,6 +52,7 @@ const DriversPage: React.FC = () => {
     teamId: "",
     number: 0,
     estado: "Titular",
+    color: "",
   });
   const [saving, setSaving] = useState(false);
   const [transferDriver, setTransferDriver] = useState<Driver | null>(null);
@@ -81,7 +85,7 @@ const DriversPage: React.FC = () => {
 
   const openCreateDialog = () => {
     setEditingDriver(null);
-    setFormData({ name: "", teamId: "", number: 0, estado: "Titular" });
+    setFormData({ name: "", teamId: "", number: 0, estado: "Titular", color: "" });
     setDialogOpen(true);
   };
 
@@ -92,6 +96,7 @@ const DriversPage: React.FC = () => {
       teamId: driver.teamId,
       number: driver.number,
       estado: driver.estado,
+      color: driver.color || "",
     });
     setDialogOpen(true);
   };
@@ -112,7 +117,8 @@ const DriversPage: React.FC = () => {
         formData.name,
         formData.teamId,
         formData.number,
-        formData.estado
+        formData.estado,
+        formData.color || undefined
       );
     } else {
       result = await createDriver(
@@ -120,7 +126,8 @@ const DriversPage: React.FC = () => {
         formData.name,
         formData.teamId,
         formData.number,
-        formData.estado
+        formData.estado,
+        formData.color || undefined
       );
     }
 
@@ -229,12 +236,11 @@ const DriversPage: React.FC = () => {
             <Card key={driver?._id}>
               <CardContent className="py-4 flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  <div
-                    className="w-10 h-10 rounded-full flex items-center justify-center text-white font-bold"
-                    style={{ backgroundColor: getTeamColor(driver.teamId) }}
-                  >
-                    {driver.number}
-                  </div>
+                  <NumberPlate
+                    number={driver.number}
+                    color={driver.color}
+                    fallbackColor={getTeamColor(driver.teamId)}
+                  />
                   <div>
                     <span className="font-medium">{driver.name}</span>
                     <p className="text-sm text-muted-foreground">
@@ -301,6 +307,33 @@ const DriversPage: React.FC = () => {
                 onChange={(e) => setFormData({ ...formData, number: parseInt(e.target.value) || 0 })}
                 placeholder="Número del piloto"
               />
+            </div>
+            <div className="space-y-2">
+              <Label>Color del dorsal</Label>
+              <div className="flex flex-wrap items-center gap-2">
+                {PLATE_COLORS.map((swatch) => (
+                  <button
+                    key={swatch}
+                    type="button"
+                    aria-label={`Color ${swatch}`}
+                    onClick={() => setFormData({ ...formData, color: swatch })}
+                    className={`h-7 w-7 rounded-full border-2 ${formData.color === swatch ? "border-foreground" : "border-transparent"}`}
+                    style={{ backgroundColor: swatch }}
+                  />
+                ))}
+                <Input
+                  type="color"
+                  value={formData.color || "#666666"}
+                  onChange={(e) => setFormData({ ...formData, color: e.target.value.toUpperCase() })}
+                  className="h-8 w-12 p-1"
+                  aria-label="Color personalizado"
+                />
+                {formData.color && (
+                  <button type="button" className="text-xs text-muted-foreground underline" onClick={() => setFormData({ ...formData, color: "" })}>
+                    Usar el de la escudería
+                  </button>
+                )}
+              </div>
             </div>
             <div className="space-y-2">
               <Label>Estado</Label>

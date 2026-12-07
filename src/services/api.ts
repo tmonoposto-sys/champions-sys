@@ -68,11 +68,11 @@ export const deleteTeam = (id: string) =>
 export const listDrivers = (code: string, seasonId?: string) =>
   callApi<Driver[]>("drivers", "list", { code, seasonId });
 
-export const createDriver = (code: string, name: string, teamId: string, number: number, estado: string) =>
-  callApi("drivers", "create", { code, name, teamId, number, estado });
+export const createDriver = (code: string, name: string, teamId: string, number: number, estado: string, color?: string) =>
+  callApi("drivers", "create", { code, name, teamId, number, estado, color });
 
-export const updateDriver = (id: string, name: string, teamId: string, number: number, estado: string) =>
-  callApi("drivers", "update", { id, name, teamId, number, estado });
+export const updateDriver = (id: string, name: string, teamId: string, number: number, estado: string, color?: string) =>
+  callApi("drivers", "update", { id, name, teamId, number, estado, color });
 
 export const deleteDriver = (id: string) =>
   callApi("drivers", "delete", { id });
@@ -177,6 +177,10 @@ export interface Driver {
   teamId: string;
   number: number;
   estado: string;
+  // Color personal de la placa (#RRGGBB). Si no lo tiene, se usa el de su escudería.
+  color?: string | null;
+  personId?: string;
+  seasonId?: string;
 }
 
 export interface Race {
