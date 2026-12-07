@@ -1,9 +1,6 @@
 import { Driver, Race, RaceResult, Team } from "@/services/api";
-import { getOrderedRaceDriverIds, getOrderedRaceEntries } from "@/utils/raceOrder";
+import { scoreRace, getRemainingRaces, maxDriverPoints, maxTeamPoints } from "@shared/scoring.js";
 
-const POINTS_RACE = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const POINTS_SPRINT = [8, 7, 6, 5, 4, 3, 2, 1];
-const POINTS_FASTEST_LAP = 1;
 const PODIUM_TARGETS = [1, 2, 3] as const;
 
 export type PodiumTarget = 1 | 2 | 3;
@@ -52,16 +49,10 @@ const compareByPointsAndWins = (a: ComparableStanding, b: ComparableStanding) =>
   return b.points - a.points || b.wins - a.wins;
 };
 
-const getRemainingRaces = (races: Race[], results: RaceResult[]) => {
-  const playedRaceIds = new Set(results.map((result) => result.raceId));
-  return races.filter((race) => !playedRaceIds.has(race._id));
-};
-
 const getDriverRemainingPotential = (remainingRaces: Race[]) => {
   return remainingRaces.reduce(
     (acc, race) => {
-      const winnerPoints = race.isSprint ? POINTS_SPRINT[0] : POINTS_RACE[0];
-      acc.maxPoints += winnerPoints + POINTS_FASTEST_LAP;
+      acc.maxPoints += maxDriverPoints(race);
       acc.maxWins += 1;
       return acc;
     },
@@ -72,9 +63,7 @@ const getDriverRemainingPotential = (remainingRaces: Race[]) => {
 const getConstructorRemainingPotential = (remainingRaces: Race[]) => {
   return remainingRaces.reduce(
     (acc, race) => {
-      const points = race.isSprint ? POINTS_SPRINT : POINTS_RACE;
-      const bestTwoDrivers = (points[0] || 0) + (points[1] || 0);
-      acc.maxPoints += bestTwoDrivers + POINTS_FASTEST_LAP;
+      acc.maxPoints += maxTeamPoints(race);
       acc.maxWins += 1;
       return acc;
     },
@@ -154,28 +143,15 @@ export const useDriverStandings = (drivers: Driver[], results: RaceResult[], rac
 
     results?.forEach((result) => {
         const race = races.find((r) => r?._id === result.raceId);
-        const points = race?.isSprint ? POINTS_SPRINT : POINTS_RACE;
+        if (!race) return;
 
-        const orderedRace = getOrderedRaceDriverIds(result);
-        orderedRace.forEach((driverId, position) => {
-            const current = standings.get(driverId);
-            if (current && points[position]) {
-                current.points += points[position];
-                if (position === 0) current.wins++;
-                if (position < 3) current.podiums++;
-            }
+        scoreRace(race, result, drivers).forEach((entry) => {
+            const current = standings.get(entry.driverId);
+            if (!current) return;
+            current.points += entry.points;
+            if (entry.classifiedPosition === 1) current.wins++;
+            if (entry.classifiedPosition !== null && entry.classifiedPosition <= 3 && entry.racePoints > 0) current.podiums++;
         });
-
-        // Fastest lap
-        if (result.fastestLap) {
-        const orderedEntries = getOrderedRaceEntries(result);
-        const flPosition = orderedEntries.findIndex((entry) => entry.driverId === result.fastestLap);
-        const flEntry = flPosition >= 0 ? orderedEntries[flPosition] : null;
-        if (flEntry && flPosition < 10 && flEntry.status === "OK") {
-            const current = standings.get(result.fastestLap);
-            if (current) current.points += POINTS_FASTEST_LAP;
-        }
-        }
     });
 
     const computedStandings = drivers
@@ -223,31 +199,15 @@ export const useConstructorStandings = (teams: Team[], results: RaceResult[], ra
 
     results?.forEach((result) => {
         const race = races.find((r) => r?._id === result.raceId);
-        const points = race?.isSprint ? POINTS_SPRINT : POINTS_RACE;
+        if (!race) return;
 
-        const orderedRace = getOrderedRaceDriverIds(result);
-        orderedRace.forEach((driverId, position) => {
-            const driver = drivers.find((d) => d?._id === driverId);
-            if (driver) {
-                const current = standings.get(driver.teamId);
-                if (current && points[position]) {
-                current.points += points[position];
-                if (position === 0) current.wins++;
-                }
-            }
+        scoreRace(race, result, drivers).forEach((entry) => {
+            if (!entry.teamId) return;
+            const current = standings.get(entry.teamId);
+            if (!current) return;
+            current.points += entry.points;
+            if (entry.classifiedPosition === 1) current.wins++;
         });
-
-        // Fastest lap
-        if (result.fastestLap) {
-            const driver = drivers.find((d) => d?._id === result.fastestLap);
-            const orderedEntries = getOrderedRaceEntries(result);
-            const flPosition = orderedEntries.findIndex((entry) => entry.driverId === result.fastestLap);
-            const flEntry = flPosition >= 0 ? orderedEntries[flPosition] : null;
-            if (driver && driver.estado !== "Expiloto" && flEntry && flPosition < 10 && flEntry.status === "OK") {
-                const current = standings.get(driver.teamId);
-                if (current) current.points += POINTS_FASTEST_LAP;
-            }
-        }
     });
 
     const computedStandings = teams

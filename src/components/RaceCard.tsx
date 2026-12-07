@@ -5,6 +5,7 @@ import { Driver, Race, RaceResult, Team } from '@/services/api';
 import { F1_CIRCUITS } from '@/data/circuits';
 import { Switch } from '@/components/ui/switch';
 import { getOrderedQualifyingEntries, getOrderedRaceEntries } from '@/utils/raceOrder';
+import { scoreRace } from '@shared/scoring.js';
 
 type CircuitInfo = { id: string; name: string; circuit: string; country: string; flag: string } | null;
 
@@ -16,10 +17,6 @@ interface Props {
   getCircuitInfo?: (circuitId: string) => CircuitInfo;
   drivers: Driver[];
 }
-
-const POINTS_RACE = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const POINTS_SPRINT = [8, 7, 6, 5, 4, 3, 2, 1];
-const POINTS_FASTEST_LAP = 1;
 
 export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInfo, drivers }: Props) => {
   const [expanded, setExpanded] = useState(false);
@@ -77,6 +74,9 @@ export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInf
     qualyPositionByDriver.set(entry._id, index + 1);
   });
   const orderedRaceEntries = getOrderedRaceEntries(result);
+  const scoreByDriver = new Map(
+    result ? scoreRace(gp, result, drivers).map((entry) => [entry.driverId, entry] as const) : []
+  );
 
   const getPositionStyle = (position: number) => {
     if (position === 0) return "bg-primary text-primary-foreground";
@@ -249,14 +249,11 @@ export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInf
                   const racePosition = index + 1;
                   const delta =
                     qualyPosition !== undefined ? qualyPosition - racePosition : null;
-                  const racePoints = gp.isSprint ? POINTS_SPRINT : POINTS_RACE;
                   const isClassified = raceEntry.status === "OK";
-                  let points = isClassified ? (racePoints[index] || 0) : 0;
+                  const scored = scoreByDriver.get(driverId);
+                  const points = scored?.points ?? 0;
                   const hasFastestLap = result.fastestLap === driverId;
-                  const fastestLapEligible = hasFastestLap && index < 10;
-                  if (fastestLapEligible && isClassified) {
-                    points += POINTS_FASTEST_LAP;
-                  }
+                  const fastestLapEligible = Boolean(scored?.hasFastestLap);
                   return (
                     <div
                       key={`race-${index}`}

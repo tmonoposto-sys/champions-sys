@@ -1,0 +1,62 @@
+export type EntryStatus = 'OK' | 'DNF' | 'DSQ';
+
+export interface RaceLike {
+  _id: string;
+  isSprint?: boolean;
+  isRain?: boolean;
+  isDoublePoints?: boolean;
+  order?: number;
+}
+
+export interface RaceEntryLike {
+  driverId: string;
+  baseTime?: string;
+  status?: EntryStatus;
+}
+
+export interface ResultLike {
+  raceId?: string;
+  race?: string[];
+  raceEntries?: RaceEntryLike[];
+  fastestLap?: string;
+  teamByDriver?: Record<string, string>;
+}
+
+export interface DriverLike {
+  _id: string;
+  teamId: string;
+  estado?: string;
+}
+
+export interface OrderedEntry {
+  driverId: string;
+  baseTime: string;
+  status: EntryStatus;
+  finalSeconds: number;
+}
+
+export interface ScoredEntry {
+  driverId: string;
+  teamId: string | null;
+  position: number;
+  classifiedPosition: number | null;
+  status: EntryStatus;
+  racePoints: number;
+  fastestLapPoints: number;
+  points: number;
+  hasFastestLap: boolean;
+}
+
+export const POINTS_RACE: number[];
+export const POINTS_SPRINT: number[];
+export const FASTEST_LAP_POINTS: number;
+export const FASTEST_LAP_MAX_POSITION: number;
+
+export function getOrderedRaceEntries(result?: ResultLike | null): OrderedEntry[];
+export function getOrderedRaceDriverIds(result?: ResultLike | null): string[];
+export function isRaceCompleted(result?: ResultLike | null): boolean;
+export function racePointsTable(race?: RaceLike | null): number[];
+export function scoreRace(race: RaceLike, result: ResultLike | null | undefined, drivers?: DriverLike[]): ScoredEntry[];
+export function getRemainingRaces<R extends RaceLike>(races: R[], results: ResultLike[]): R[];
+export function maxDriverPoints(race: RaceLike): number;
+export function maxTeamPoints(race: RaceLike): number;

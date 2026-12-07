@@ -14,6 +14,7 @@ import {
 } from "@/utils/analytics/championshipEngine";
 import { compareEntities } from "@/utils/analytics/comparisons";
 import { getEntityTrend } from "@/utils/analytics/trends";
+import { getRemainingRaces } from "@shared/scoring.js";
 
 const formatTrend = (trend: "up" | "down" | "flat") => {
   if (trend === "up") return "Subiendo";
@@ -34,6 +35,7 @@ const PublicPremium: React.FC = () => {
     [teams, drivers, races, results]
   );
   const remainingRaces = useMemo(() => getRemainingRacesCount(races, results), [races, results]);
+  const remainingRaceList = useMemo(() => getRemainingRaces(races, results), [races, results]);
 
   const activeStats = filters.mode === "drivers" ? driverStats : constructorStats;
 
@@ -93,11 +95,11 @@ const PublicPremium: React.FC = () => {
 
   const driversNeedTheoretical =
     driversLeader && driversContender
-      ? getTitleNeedTheoretical(driversContender, driversLeader, remainingRaces, false)
+      ? getTitleNeedTheoretical(driversContender, driversLeader, remainingRaceList, false)
       : null;
   const constructorsNeedTheoretical =
     constructorsLeader && constructorsContender
-      ? getTitleNeedTheoretical(constructorsContender, constructorsLeader, remainingRaces, true)
+      ? getTitleNeedTheoretical(constructorsContender, constructorsLeader, remainingRaceList, true)
       : null;
 
   const driversNeedRealistic =

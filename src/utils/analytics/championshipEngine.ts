@@ -1,10 +1,6 @@
 import { Driver, Race, RaceResult, Team } from "@/services/api";
 import { getCircuitTrackProfile, TrackProfile } from "@/data/circuits";
-import { getOrderedRaceDriverIds } from "@/utils/raceOrder";
-
-const POINTS_RACE = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
-const POINTS_SPRINT = [8, 7, 6, 5, 4, 3, 2, 1];
-const POINTS_FASTEST_LAP = 1;
+import { scoreRace, maxDriverPoints, maxTeamPoints } from "@shared/scoring.js";
 
 export interface EntityStats {
   id: string;
@@ -67,8 +63,6 @@ interface EntityFactorStats {
   profileAvg: Record<TrackProfile, number>;
 }
 
-const getRacePointsTable = (race: Race) => (race.isSprint ? POINTS_SPRINT : POINTS_RACE);
-
 export const getCompletedRaceEvents = (races: Race[], results: RaceResult[]): CompletedRaceEvent[] => {
   const raceById = new Map(races.map((race) => [race._id, race]));
 
@@ -109,27 +103,15 @@ export const computeDriverStats = (
 
   const events = getCompletedRaceEvents(races, results);
   events.forEach(({ race, result }) => {
-    const pointsTable = getRacePointsTable(race);
     const racePointsByDriver = new Map<string, number>();
 
-    const orderedRace = getOrderedRaceDriverIds(result);
-    orderedRace.forEach((driverId, index) => {
-      const points = pointsTable[index] || 0;
-      racePointsByDriver.set(driverId, points);
-      const stat = statsMap.get(driverId);
+    scoreRace(race, result, drivers).forEach((entry) => {
+      racePointsByDriver.set(entry.driverId, entry.points);
+      const stat = statsMap.get(entry.driverId);
       if (!stat) return;
-      stat.points += points;
-      if (index === 0) stat.wins += 1;
+      stat.points += entry.points;
+      if (entry.classifiedPosition === 1) stat.wins += 1;
     });
-
-    if (result.fastestLap) {
-      const flPos = orderedRace.indexOf(result.fastestLap);
-      if (flPos >= 0 && flPos < 10) {
-        racePointsByDriver.set(result.fastestLap, (racePointsByDriver.get(result.fastestLap) || 0) + POINTS_FASTEST_LAP);
-        const stat = statsMap.get(result.fastestLap);
-        if (stat) stat.points += POINTS_FASTEST_LAP;
-      }
-    }
 
     statsMap.forEach((stat) => {
       const points = racePointsByDriver.get(stat.id) || 0;
@@ -152,7 +134,6 @@ export const computeConstructorStats = (
   races: Race[],
   results: RaceResult[]
 ): EntityStats[] => {
-  const driverById = new Map(drivers.map((driver) => [driver._id, driver]));
   const statsMap = new Map<string, EntityStats>();
 
   teams.forEach((team) => {
@@ -168,30 +149,16 @@ export const computeConstructorStats = (
 
   const events = getCompletedRaceEvents(races, results);
   events.forEach(({ race, result }) => {
-    const pointsTable = getRacePointsTable(race);
     const racePointsByTeam = new Map<string, number>();
 
-    const orderedRace = getOrderedRaceDriverIds(result);
-    orderedRace.forEach((driverId, index) => {
-      const driver = driverById.get(driverId);
-      if (!driver) return;
-      const points = pointsTable[index] || 0;
-      racePointsByTeam.set(driver.teamId, (racePointsByTeam.get(driver.teamId) || 0) + points);
-      const stat = statsMap.get(driver.teamId);
+    scoreRace(race, result, drivers).forEach((entry) => {
+      if (!entry.teamId) return;
+      racePointsByTeam.set(entry.teamId, (racePointsByTeam.get(entry.teamId) || 0) + entry.points);
+      const stat = statsMap.get(entry.teamId);
       if (!stat) return;
-      stat.points += points;
-      if (index === 0) stat.wins += 1;
+      stat.points += entry.points;
+      if (entry.classifiedPosition === 1) stat.wins += 1;
     });
-
-    if (result.fastestLap) {
-      const flDriver = driverById.get(result.fastestLap);
-      const flPos = orderedRace.indexOf(result.fastestLap);
-      if (flDriver && flPos >= 0 && flPos < 10) {
-        racePointsByTeam.set(flDriver.teamId, (racePointsByTeam.get(flDriver.teamId) || 0) + POINTS_FASTEST_LAP);
-        const stat = statsMap.get(flDriver.teamId);
-        if (stat) stat.points += POINTS_FASTEST_LAP;
-      }
-    }
 
     statsMap.forEach((stat) => {
       const points = racePointsByTeam.get(stat.id) || 0;
@@ -211,11 +178,13 @@ export const computeConstructorStats = (
 export const getTitleNeedTheoretical = (
   contender: EntityStats,
   leader: EntityStats,
-  remainingRaces: number,
+  remainingRaces: Race[],
   isConstructor: boolean
 ): TitleNeedTheoretical => {
-  const maxPerRace = isConstructor ? POINTS_RACE[0] + POINTS_RACE[1] + POINTS_FASTEST_LAP : POINTS_RACE[0] + POINTS_FASTEST_LAP;
-  const maxPointsAvailable = remainingRaces * maxPerRace;
+  const maxPointsAvailable = remainingRaces.reduce(
+    (sum, race) => sum + (isConstructor ? maxTeamPoints(race) : maxDriverPoints(race)),
+    0
+  );
   const pointsGapToLeader = Math.max(0, leader.points - contender.points);
   const minPointsToPassLeader = pointsGapToLeader + (leader.wins >= contender.wins ? 1 : 0);
   const canStillWin = contender.points + maxPointsAvailable >= leader.points;
@@ -224,7 +193,7 @@ export const getTitleNeedTheoretical = (
     leaderName: leader.name,
     contenderName: contender.name,
     pointsGapToLeader,
-    remainingRaces,
+    remainingRaces: remainingRaces.length,
     maxPointsAvailable,
     canStillWin,
     minPointsToPassLeader
