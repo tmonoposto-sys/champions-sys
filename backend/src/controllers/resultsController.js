@@ -2,7 +2,7 @@ import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
 import { mergeTeamSnapshot } from '../../../shared/scoring.js';
 import { parseSector, lapFromSectors } from '../../../shared/sectors.js';
-import { resolveSeason, assertWritable, seasonIdOf, seasonOfDocument, handleError } from '../lib/seasons.js';
+import { resolveSeason, assertWritable, seasonIdOf, seasonOfDocument, handleError, seasonFilter } from '../lib/seasons.js';
 
 // Escudería de cada piloto en esta carrera. Los _id de la base son ObjectId; la lógica compartida usa texto.
 async function buildTeamSnapshot(db, championshipCode, raceId, participantIds) {
@@ -32,12 +32,12 @@ export const listResults = async (req, res) => {
     const db = getDB();
     const championshipCode = code.toUpperCase();
     const season = await resolveSeason(db, championshipCode, seasonId);
-    if (!season) {
+    if (!season && seasonId) {
       return res.json([]);
     }
 
     const results = await db.collection('results')
-      .find({ championshipCode, seasonId: seasonIdOf(season) })
+      .find(seasonFilter(championshipCode, season))
       .toArray();
 
     res.json(results);

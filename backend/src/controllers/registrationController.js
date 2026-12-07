@@ -20,6 +20,7 @@ function withLock(key, task) {
 
 async function activeSeasonWithData(db, championshipCode) {
   const season = await ensureFirstSeason(db, championshipCode);
+  if (!season) return null;
   const seasonId = seasonIdOf(season);
   const [teams, drivers] = await Promise.all([
     db.collection('teams').find({ championshipCode, seasonId }).toArray(),
@@ -47,7 +48,11 @@ export const registrationInfo = async (req, res) => {
       return res.status(404).json({ error: 'Campeonato no encontrado' });
     }
 
-    const { season, teams, drivers, championName } = await activeSeasonWithData(db, championshipCode);
+    const data = await activeSeasonWithData(db, championshipCode);
+    if (!data) {
+      return res.json({ championshipName: championship.name, seasonName: '', open: false, teams: [], taken: [], championName: null, maxTitulares: MAX_TITULARES });
+    }
+    const { season, teams, drivers, championName } = data;
     res.json({
       championshipName: championship.name,
       seasonName: season.name,
@@ -83,10 +88,11 @@ export const submitRegistration = (req, res) => {
         return res.status(404).json({ error: 'Campeonato no encontrado' });
       }
 
-      const { season, seasonId, teams, drivers, championName } = await activeSeasonWithData(db, championshipCode);
-      if (!season.registrationOpen) {
+      const data = await activeSeasonWithData(db, championshipCode);
+      if (!data?.season.registrationOpen) {
         return res.status(403).json({ error: 'Las inscripciones están cerradas' });
       }
+      const { season, seasonId, teams, drivers, championName } = data;
 
       const cleanName = String(name || '').trim();
       if (!cleanName || cleanName.length > MAX_NAME) {

@@ -172,13 +172,15 @@ export const resetData = async (req, res) => {
 
     // Sin "all", solo se borra la temporada en curso: las cerradas no se tocan.
     // Si no hay temporada en curso, no se borra nada (antes podía tocar una cerrada).
+    // Un campeonato que aún no usa temporadas se reinicia completo, como antes.
+    const hasSeasons = (await db.collection('seasons').countDocuments({ championshipCode }, { limit: 1 })) > 0;
     const season = target === 'all'
       ? null
       : await db.collection('seasons').findOne({ championshipCode, status: 'active' });
-    if (target !== 'all' && !season) {
+    if (target !== 'all' && hasSeasons && !season) {
       return res.status(409).json({ error: 'No hay una temporada en curso: no hay nada que reiniciar' });
     }
-    const filter = target === 'all'
+    const filter = target === 'all' || !hasSeasons
       ? { championshipCode }
       : { championshipCode, seasonId: seasonIdOf(season) };
     const deleted = {};

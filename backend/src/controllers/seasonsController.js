@@ -189,7 +189,7 @@ export const createSeason = async (req, res) => {
     const previous = await db.collection('seasons').findOne({ championshipCode }, { sort: { number: -1 } });
     if (!previous) {
       await ensureFirstSeason(db, championshipCode);
-      return res.status(409).json({ error: 'Esta es la primera temporada: ya quedó creada' });
+      return res.status(409).json({ error: 'Todavía no hay una temporada cerrada para continuar' });
     }
 
     const previousId = seasonIdOf(previous);

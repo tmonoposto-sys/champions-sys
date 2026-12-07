@@ -20,10 +20,24 @@ export function assertWritable(season) {
   }
 }
 
+// Filtro de los datos de una temporada. Sin temporada (campeonato anterior a ellas) es todo el campeonato.
+export const seasonFilter = (championshipCode, season) =>
+  season ? { championshipCode, seasonId: season._id.toString() } : { championshipCode };
+
+async function hasDataWithoutSeasons(db, championshipCode) {
+  for (const name of ['teams', 'drivers', 'races', 'results']) {
+    if (await db.collection(name).countDocuments({ championshipCode }, { limit: 1 })) return true;
+  }
+  return false;
+}
+
 // Crea la Temporada 1 si el campeonato todavía no tiene ninguna. Devuelve la temporada existente o la nueva.
-export async function ensureFirstSeason(db, championshipCode) {
+// Un campeonato con datos anteriores a las temporadas devuelve null y sigue funcionando como antes,
+// hasta que se migre (la migración usa `force`).
+export async function ensureFirstSeason(db, championshipCode, { force = false } = {}) {
   const existing = await db.collection('seasons').findOne({ championshipCode }, { sort: { number: -1 } });
   if (existing) return existing;
+  if (!force && await hasDataWithoutSeasons(db, championshipCode)) return null;
 
   const _id = new ObjectId();
   const season = {

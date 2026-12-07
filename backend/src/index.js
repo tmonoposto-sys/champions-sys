@@ -10,10 +10,10 @@ async function startServer() {
     // Conectar a MongoDB
     await connectDB();
 
-    // Datos sin temporada: las listas aparecen vacías hasta correr la migración.
+    // Los campeonatos sin migrar siguen funcionando como antes, pero sin temporadas.
     const unmigrated = await getDB().collection('drivers').countDocuments({ seasonId: { $in: [null] } });
     if (unmigrated > 0) {
-      console.warn(`⚠️  Hay ${unmigrated} pilotos sin temporada. Ejecuta: node scripts/migrate-seasons.js --apply`);
+      console.warn(`ℹ️  ${unmigrated} pilotos de campeonatos sin temporadas. Para activarlas: node scripts/migrate-seasons.js --apply --code=CODIGO`);
     }
 
     // Iniciar servidor

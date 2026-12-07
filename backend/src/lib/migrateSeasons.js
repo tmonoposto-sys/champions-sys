@@ -14,7 +14,7 @@ export async function migrateSeasons(db, { apply = false, code: onlyCode = null 
     report.championships += 1;
 
     const season = apply
-      ? await ensureFirstSeason(db, code)
+      ? await ensureFirstSeason(db, code, { force: true })
       : await db.collection('seasons').findOne({ championshipCode: code }, { sort: { number: -1 } });
     const seasonId = season ? seasonIdOf(season) : null;
 

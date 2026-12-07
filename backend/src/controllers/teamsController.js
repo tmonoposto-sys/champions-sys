@@ -1,6 +1,6 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
-import { resolveSeason, assertWritable, ensureFirstSeason, seasonIdOf, seasonOfDocument, handleError } from '../lib/seasons.js';
+import { resolveSeason, assertWritable, ensureFirstSeason, seasonIdOf, seasonOfDocument, handleError, seasonFilter } from '../lib/seasons.js';
 
 export const listTeams = async (req, res) => {
   try {
@@ -13,12 +13,12 @@ export const listTeams = async (req, res) => {
     const db = getDB();
     const championshipCode = code.toUpperCase();
     const season = await resolveSeason(db, championshipCode, seasonId);
-    if (!season) {
+    if (!season && seasonId) {
       return res.json([]);
     }
 
     const teams = await db.collection('teams')
-      .find({ championshipCode, seasonId: seasonIdOf(season) })
+      .find(seasonFilter(championshipCode, season))
       .toArray();
 
     res.json(teams);

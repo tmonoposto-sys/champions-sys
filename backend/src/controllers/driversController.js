@@ -1,6 +1,6 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
-import { resolveSeason, assertWritable, ensureFirstSeason, seasonIdOf, seasonOfDocument, handleError } from '../lib/seasons.js';
+import { resolveSeason, assertWritable, ensureFirstSeason, seasonIdOf, seasonOfDocument, handleError, seasonFilter } from '../lib/seasons.js';
 import { checkNumber, normalizePlateColor } from '../../../shared/registration.js';
 
 // Números ocupados en la temporada y el campeón de la anterior (para el aviso del número 1).
@@ -34,12 +34,12 @@ export const listDrivers = async (req, res) => {
     const db = getDB();
     const championshipCode = code.toUpperCase();
     const season = await resolveSeason(db, championshipCode, seasonId);
-    if (!season) {
+    if (!season && seasonId) {
       return res.json([]);
     }
 
     const drivers = await db.collection('drivers')
-      .find({ championshipCode, seasonId: seasonIdOf(season) })
+      .find(seasonFilter(championshipCode, season))
       .toArray();
 
     res.json(drivers);
@@ -62,7 +62,7 @@ export const createDriver = async (req, res) => {
     assertWritable(season);
 
     const estadoFinal = estado || 'Titular';
-    if (estadoFinal !== 'Expiloto') {
+    if (season && estadoFinal !== 'Expiloto') {
       const check = checkNumber(number, await numberContext(db, championshipCode, season, null));
       if (!check.ok) {
         return res.status(409).json({ error: check.message, field: 'number' });
