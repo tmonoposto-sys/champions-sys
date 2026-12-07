@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Trophy, Users, Calendar, Flag, ArrowRight } from "lucide-react";
 import { useConstructorStandings, useDriverStandings } from "@/utils/processData";
 import { StatsCard } from "@/components/StatsCard";
+import { championshipRaces, isRaceCompleted } from "@shared/scoring.js";
 import { Link } from 'react-router-dom';
 import { DriverStandingsTable } from "@/components/DriverStandingsTable";
 import { ConstructorStandingsTable } from "@/components/ConstructorStandingsTable";
@@ -19,8 +20,10 @@ const PublicHome: React.FC = () => {
     return useConstructorStandings(teams, results, races, drivers);
   }, [teams, results, races, drivers]);
 
-  const completedRaces = results.length;
-  const totalRaces = races.length;
+  // La pretemporada no cuenta en los indicadores
+  const official = championshipRaces(races);
+  const completedRaces = official.filter((race) => results.some((r) => r.raceId === race._id && isRaceCompleted(r))).length;
+  const totalRaces = official.length;
 
   const leader = driverStandings[0];
   const leadingTeam = constructorStandings[0];

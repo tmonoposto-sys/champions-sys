@@ -120,6 +120,11 @@ export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInf
               <span className="hidden xs:inline">SPRINT</span>
             </span>
           )}
+          {gp.isPreseason && (
+            <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 border border-border text-foreground text-[10px] sm:text-xs font-semibold rounded whitespace-nowrap">
+              PRETEMPORADA
+            </span>
+          )}
           {gp.isDoublePoints && (
             <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 bg-primary-strong text-white text-[10px] sm:text-xs font-bold rounded whitespace-nowrap">
               ×2 PUNTOS

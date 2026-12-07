@@ -2,6 +2,7 @@ import React from "react";
 import { usePublicChampionship } from "./PublicLayout";
 import { Calendar } from "lucide-react";
 import { RaceCard } from "@/components/RaceCard";
+import { championshipRaces } from "@shared/scoring.js";
 
 const PublicCalendar: React.FC = () => {
   const { drivers, races, results, getDriverById, getTeamById, getCircuitInfo } = usePublicChampionship();
@@ -15,7 +16,7 @@ const PublicCalendar: React.FC = () => {
               <Calendar className="w-6 h-6 text-secondary-foreground" />
             </div>
             <div>
-              <p className="text-primary-foreground/70">{races?.length} Grandes Premios</p>
+              <p className="text-primary-foreground/70">{championshipRaces(races).length} Grandes Premios{races.length > championshipRaces(races).length ? ` · ${races.length - championshipRaces(races).length} de pretemporada` : ""}</p>
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
 import { Driver, Race, RaceResult, Team } from "@/services/api";
 import { getCircuitTrackProfile, TrackProfile } from "@/data/circuits";
-import { scoreRace, maxDriverPoints, maxTeamPoints, doublePointsMultiplier } from "@shared/scoring.js";
+import { scoreRace, maxDriverPoints, maxTeamPoints, doublePointsMultiplier, championshipRaces } from "@shared/scoring.js";
 
 export interface EntityStats {
   id: string;
@@ -70,7 +70,7 @@ export const getCompletedRaceEvents = (races: Race[], results: RaceResult[]): Co
   return results
     .map((result) => {
       const race = raceById.get(result.raceId);
-      if (!race) return null;
+      if (!race || race.isPreseason) return null;
       if (!result.race?.length) return null;
       return { race, result };
     })
@@ -80,7 +80,7 @@ export const getCompletedRaceEvents = (races: Race[], results: RaceResult[]): Co
 
 export const getRemainingRacesCount = (races: Race[], results: RaceResult[]) => {
   const completedRaceIds = new Set(getCompletedRaceEvents(races, results).map((event) => event.race._id));
-  return races.filter((race) => !completedRaceIds.has(race._id)).length;
+  return championshipRaces(races).filter((race) => !completedRaceIds.has(race._id)).length;
 };
 
 export const computeDriverStats = (
@@ -234,7 +234,7 @@ const buildEntityFactorStats = (entity: EntityStats, trendWindow: number): Entit
 
 const getRemainingRacesDetailed = (races: Race[], results: RaceResult[]) => {
   const completedRaceIds = new Set(getCompletedRaceEvents(races, results).map((event) => event.race._id));
-  return races
+  return championshipRaces(races)
     .filter((race) => !completedRaceIds.has(race._id))
     .sort((a, b) => a.order - b.order);
 };

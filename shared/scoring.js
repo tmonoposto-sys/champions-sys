@@ -70,6 +70,16 @@ export const racePointsTable = (race) => (race?.isSprint ? POINTS_SPRINT : POINT
 // "Puntos dobles" multiplica por dos todo lo que reparte la carrera (posiciones y vuelta rápida).
 export const doublePointsMultiplier = (race) => (race?.isDoublePoints ? 2 : 1);
 
+// Las carreras de pretemporada solo sirven para registrar tiempos: no puntúan ni cuentan en indicadores.
+export const isPreseason = (race) => Boolean(race?.isPreseason);
+export const championshipRaces = (races = []) => races.filter((race) => !isPreseason(race));
+
+// Pretemporada y torneo se numeran por separado, aunque compartan el orden del calendario.
+export const roundNumber = (race, races = []) =>
+  races.filter((item) => isPreseason(item) === isPreseason(race) && (item.order ?? 0) <= (race.order ?? 0)).length;
+export const roundLabel = (race, races = []) =>
+  isPreseason(race) ? `PT${roundNumber(race, races)}` : `R${String(roundNumber(race, races)).padStart(2, '0')}`;
+
 // Puntos por carrera. Solo los clasificados (status OK) puntúan; DNF y DSQ dan 0.
 // La vuelta rápida suma 1 punto si la marca un clasificado dentro del top 10.
 export const scoreRace = (race, result, drivers = []) => {
@@ -83,7 +93,7 @@ export const scoreRace = (race, result, drivers = []) => {
   return ordered.map((entry, index) => {
     const driver = driverById.get(entry.driverId);
     const teamId = result?.teamByDriver?.[entry.driverId] ?? driver?.teamId ?? null;
-    const isClassified = entry.status === 'OK';
+    const isClassified = !isPreseason(race) && entry.status === 'OK';
     const classifiedPosition = isClassified ? classifiedCount + 1 : null;
 
     const racePoints = isClassified ? (table[classifiedCount] || 0) * multiplier : 0;
@@ -122,7 +132,7 @@ export const mergeTeamSnapshot = (existing, participantIds, drivers = []) => {
 
 // Puntos de un piloto agrupados por escudería: cada escudería conserva lo que sumó mientras el piloto corría para ella.
 export const pointsByTeam = (driverId, races, results, drivers = []) => {
-  const raceById = new Map(races.map((race) => [race._id, race]));
+  const raceById = new Map(championshipRaces(races).map((race) => [race._id, race]));
   const completed = results
     .filter((result) => isRaceCompleted(result) && raceById.has(result.raceId))
     .map((result) => ({ result, race: raceById.get(result.raceId) }))
@@ -133,7 +143,7 @@ export const pointsByTeam = (driverId, races, results, drivers = []) => {
     const entry = scoreRace(race, result, drivers).find((item) => item.driverId === driverId);
     if (!entry || !entry.teamId) continue;
     const group = groups.get(entry.teamId) ?? { teamId: entry.teamId, rounds: [], points: 0 };
-    group.rounds.push(race.order);
+    group.rounds.push(roundNumber(race, races));
     group.points += entry.points;
     groups.set(entry.teamId, group);
   }
@@ -161,7 +171,7 @@ export const buildStandings = (teams = [], drivers = [], races = [], results = [
   const raceById = new Map(races.map((race) => [race._id, race]));
   for (const result of results) {
     const race = raceById.get(result.raceId);
-    if (!race || !isRaceCompleted(result)) continue;
+    if (!race || isPreseason(race) || !isRaceCompleted(result)) continue;
     for (const entry of scoreRace(race, result, drivers)) {
       const row = driverRows.get(entry.driverId);
       if (row) {
@@ -202,15 +212,16 @@ export const getRemainingRaces = (races, results) => {
   const completedIds = new Set(
     results.filter((result) => isRaceCompleted(result)).map((result) => result.raceId)
   );
-  return races.filter((race) => !completedIds.has(race._id));
+  return championshipRaces(races).filter((race) => !completedIds.has(race._id));
 };
 
 // Máximo de puntos que un piloto puede sumar en una carrera (ganar + vuelta rápida).
 export const maxDriverPoints = (race) =>
-  (racePointsTable(race)[0] + FASTEST_LAP_POINTS) * doublePointsMultiplier(race);
+  isPreseason(race) ? 0 : (racePointsTable(race)[0] + FASTEST_LAP_POINTS) * doublePointsMultiplier(race);
 
 // Máximo de puntos que una escudería puede sumar en una carrera (sus dos mejores pilotos + vuelta rápida).
 export const maxTeamPoints = (race) => {
+  if (isPreseason(race)) return 0;
   const table = racePointsTable(race);
   return ((table[0] || 0) + (table[1] || 0) + FASTEST_LAP_POINTS) * doublePointsMultiplier(race);
 };

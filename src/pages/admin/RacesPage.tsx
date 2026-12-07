@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
+import { roundLabel, roundNumber } from "@shared/scoring.js";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -41,6 +42,7 @@ const RacesPage: React.FC = () => {
     isSprint: false,
     isRain: false,
     isDoublePoints: false,
+    isPreseason: false,
   });
   const [saving, setSaving] = useState(false);
 
@@ -82,13 +84,13 @@ const RacesPage: React.FC = () => {
 
   const openCreateDialog = () => {
     setEditingRace(null);
-    setFormData({ circuitId: "", order: races.length + 1, isSprint: false, isRain: false, isDoublePoints: false });
+    setFormData({ circuitId: "", order: races.length + 1, isSprint: false, isRain: false, isDoublePoints: false, isPreseason: false });
     setDialogOpen(true);
   };
 
   const openEditDialog = (race: Race) => {
     setEditingRace(race);
-    setFormData({ circuitId: race.circuitId, order: race.order, isSprint: race.isSprint, isRain: race.isRain, isDoublePoints: Boolean(race.isDoublePoints) });
+    setFormData({ circuitId: race.circuitId, order: race.order, isSprint: race.isSprint, isRain: race.isRain, isDoublePoints: Boolean(race.isDoublePoints), isPreseason: Boolean(race.isPreseason) });
     setDialogOpen(true);
   };
 
@@ -102,9 +104,9 @@ const RacesPage: React.FC = () => {
     setSaving(true);
     let result;
     if (editingRace) {
-      result = await updateRace(editingRace._id, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints);
+      result = await updateRace(editingRace._id, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints, formData.isPreseason);
     } else {
-      result = await createRace(championship.code, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints);
+      result = await createRace(championship.code, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints, formData.isPreseason);
     }
     setSaving(false);
 
@@ -215,7 +217,7 @@ const RacesPage: React.FC = () => {
                 <CardContent className="py-4 flex items-center justify-between">
                   <div className="flex items-center gap-4">
                     <div className="bg-muted rounded-full w-10 h-10 flex items-center justify-center font-bold">
-                      {race.order}
+                      {race.isPreseason ? roundLabel(race, races) : roundNumber(race, races)}
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
@@ -230,6 +232,9 @@ const RacesPage: React.FC = () => {
                           <span className="bg-blue-500/20 text-blue-600 text-xs px-2 py-0.5 rounded flex items-center gap-1">
                             <CloudRain className="h-3 w-3" /> Lluvia
                           </span>
+                        )}
+                        {race.isPreseason && (
+                          <span className="border border-border text-xs px-2 py-0.5 rounded">Pretemporada</span>
                         )}
                         {race.isDoublePoints && (
                           <span className="bg-primary-strong text-white text-xs font-bold px-2 py-0.5 rounded">
@@ -292,7 +297,7 @@ const RacesPage: React.FC = () => {
               />
             </div>
             <div className="flex items-center space-x-2">
-              <Checkbox id="isSprint" checked={formData.isSprint} onCheckedChange={(checked) => setFormData({ ...formData, isSprint: checked === true })} />
+              <Checkbox id="isSprint" disabled={formData.isPreseason} checked={formData.isSprint} onCheckedChange={(checked) => setFormData({ ...formData, isSprint: checked === true })} />
               <Label htmlFor="isSprint" className="flex items-center gap-2">
                 <Zap className="h-4 w-4 text-yellow-500" /> Carrera Sprint
               </Label>
@@ -305,10 +310,17 @@ const RacesPage: React.FC = () => {
             </div>
             <div className="flex items-center justify-between gap-4 rounded-md border p-3">
               <div>
+                <Label htmlFor="isPreseason" className="font-semibold">Pretemporada</Label>
+                <p className="text-xs text-muted-foreground">Solo para registrar tiempos: no da puntos ni cuenta en las estadísticas</p>
+              </div>
+              <Switch id="isPreseason" checked={formData.isPreseason} onCheckedChange={(checked) => setFormData({ ...formData, isPreseason: checked, ...(checked ? { isDoublePoints: false, isSprint: false } : {}) })} />
+            </div>
+            <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+              <div>
                 <Label htmlFor="isDoublePoints" className="font-semibold">Puntos dobles</Label>
                 <p className="text-xs text-muted-foreground">Esta carrera reparte el doble a pilotos y escuderías</p>
               </div>
-              <Switch id="isDoublePoints" checked={formData.isDoublePoints} onCheckedChange={(checked) => setFormData({ ...formData, isDoublePoints: checked })} />
+              <Switch id="isDoublePoints" disabled={formData.isPreseason} checked={formData.isDoublePoints} onCheckedChange={(checked) => setFormData({ ...formData, isDoublePoints: checked })} />
             </div>
           </div>
           <DialogFooter>

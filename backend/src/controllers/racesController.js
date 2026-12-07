@@ -49,7 +49,7 @@ async function normalizeOrders(db, championshipCode, seasonId) {
 
 export const createRace = async (req, res) => {
   try {
-    const { code, circuitId, order, isSprint, isRain, isDoublePoints } = req.body;
+    const { code, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason } = req.body;
 
     if (!code || !circuitId || order === undefined) {
       return res.status(400).json({ error: 'Código, circuitId y orden son requeridos' });
@@ -71,9 +71,10 @@ export const createRace = async (req, res) => {
       seasonId,
       circuitId,
       order,
-      isSprint: isSprint || false,
+      isPreseason: Boolean(isPreseason),
+      isSprint: !isPreseason && Boolean(isSprint),
       isRain: isRain || false,
-      isDoublePoints: isDoublePoints || false,
+      isDoublePoints: !isPreseason && Boolean(isDoublePoints),
       createdAt: new Date(),
     });
 
@@ -87,7 +88,7 @@ export const createRace = async (req, res) => {
 
 export const updateRace = async (req, res) => {
   try {
-    const { id, circuitId, order, isSprint, isRain, isDoublePoints } = req.body;
+    const { id, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason } = req.body;
 
     if (!id || !circuitId || order === undefined) {
       return res.status(400).json({ error: 'ID, circuitId y orden son requeridos' });
@@ -100,6 +101,7 @@ export const updateRace = async (req, res) => {
     }
     assertWritable(await seasonOfDocument(db, existing));
 
+    const preseason = Boolean(isPreseason ?? existing.isPreseason);
     const oldOrder = existing.order;
     const championshipCode = existing.championshipCode;
     const seasonId = existing.seasonId;
@@ -120,7 +122,17 @@ export const updateRace = async (req, res) => {
 
     await db.collection('races').updateOne(
       { _id: new ObjectId(id) },
-      { $set: { circuitId, order, isSprint, isRain, isDoublePoints: isDoublePoints || false, updatedAt: new Date() } }
+      {
+        $set: {
+          circuitId,
+          order,
+          isPreseason: preseason,
+          isSprint: !preseason && Boolean(isSprint),
+          isRain,
+          isDoublePoints: !preseason && Boolean(isDoublePoints),
+          updatedAt: new Date(),
+        },
+      }
     );
 
     await normalizeOrders(db, championshipCode, seasonId);

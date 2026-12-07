@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { usePublicChampionship } from "./PublicLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDriverStandings } from "@/utils/processData";
-import { pointsByTeam, scoreRace, isRaceCompleted } from "@shared/scoring.js";
+import { pointsByTeam, scoreRace, isRaceCompleted, championshipRaces, roundLabel } from "@shared/scoring.js";
 
 const PublicDriverProfile: React.FC = () => {
   const { code = "", driverId = "" } = useParams<{ code: string; driverId: string }>();
@@ -22,7 +22,7 @@ const PublicDriverProfile: React.FC = () => {
   );
 
   const raceByRace = useMemo(() => {
-    const raceById = new Map(races.map((race) => [race._id, race]));
+    const raceById = new Map(championshipRaces(races).map((race) => [race._id, race]));
     return results
       .filter((result) => isRaceCompleted(result) && raceById.has(result.raceId))
       .map((result) => ({ race: raceById.get(result.raceId)!, result }))
@@ -128,7 +128,7 @@ const PublicDriverProfile: React.FC = () => {
               <tbody>
                 {raceByRace.map(({ race, entry }) => (
                   <tr key={race._id} className="border-b border-border/50">
-                    <td className="px-2 py-2 font-semibold">R{String(race.order).padStart(2, "0")}</td>
+                    <td className="px-2 py-2 font-semibold">{roundLabel(race, races)}</td>
                     <td className="px-2 py-2">{getCircuitInfo(race.circuitId)?.name || race.circuitId}</td>
                     <td className="px-2 py-2">
                       <span className="flex items-center gap-2">

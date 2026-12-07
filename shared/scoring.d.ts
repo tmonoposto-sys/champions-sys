@@ -5,6 +5,7 @@ export interface RaceLike {
   isSprint?: boolean;
   isRain?: boolean;
   isDoublePoints?: boolean;
+  isPreseason?: boolean;
   order?: number;
 }
 
@@ -57,6 +58,10 @@ export function getOrderedRaceDriverIds(result?: ResultLike | null): string[];
 export function isRaceCompleted(result?: ResultLike | null): boolean;
 export function racePointsTable(race?: RaceLike | null): number[];
 export function doublePointsMultiplier(race?: RaceLike | null): 1 | 2;
+export function isPreseason(race?: RaceLike | null): boolean;
+export function championshipRaces<R extends RaceLike>(races?: R[]): R[];
+export function roundNumber(race: RaceLike, races?: RaceLike[]): number;
+export function roundLabel(race: RaceLike, races?: RaceLike[]): string;
 export function scoreRace(race: RaceLike, result: ResultLike | null | undefined, drivers?: DriverLike[]): ScoredEntry[];
 export function getRemainingRaces<R extends RaceLike>(races: R[], results: ResultLike[]): R[];
 export function mergeTeamSnapshot(existing: Record<string, string> | null | undefined, participantIds: string[], drivers?: DriverLike[]): Record<string, string>;

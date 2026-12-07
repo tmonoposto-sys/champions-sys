@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { usePublicChampionship } from "./PublicLayout";
 import { NumberPlate } from "@/components/NumberPlate";
 import { cn } from "@/lib/utils";
+import { roundLabel } from "@shared/scoring.js";
 import { compareSectors, parseSector, sessionBests, formatLap } from "@shared/sectors.js";
 
 const SECTORS = ["s1", "s2", "s3"] as const;
@@ -68,7 +69,7 @@ const PublicSectors: React.FC = () => {
         <select className="h-9 min-w-[12rem] rounded-md border bg-background px-3 text-sm" value={raceId} onChange={(e) => setParam("race", e.target.value)}>
           {raceOptions.map((race) => (
             <option key={race._id} value={race._id}>
-              R{String(race.order).padStart(2, "0")} · {getCircuitInfo(race.circuitId)?.name ?? race.circuitId}
+              {roundLabel(race, races)} · {getCircuitInfo(race.circuitId)?.name ?? race.circuitId}
             </option>
           ))}
         </select>

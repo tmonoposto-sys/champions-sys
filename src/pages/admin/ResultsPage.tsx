@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { getOrderedQualifyingEntries, getOrderedRaceDriverIds } from "@/utils/raceOrder";
 import { cn } from "@/lib/utils";
+import { roundLabel } from "@shared/scoring.js";
 import { lapFromSectors, parseSector, sessionBests } from "@shared/sectors.js";
 
 const QUALIFYING_TIME_REGEX = /^[0-9]:[0-5]\d\.\d{3}$/;
@@ -435,7 +436,7 @@ const ResultsPage: React.FC = () => {
           const isCompleted = completedRaceIds.has(race._id);
           return {
             value: race._id,
-            label: `${race.order} ${circuit?.flag || ""} ${circuit?.name || race.circuitId}`,
+            label: `${roundLabel(race, races)} ${circuit?.flag || ""} ${circuit?.name || race.circuitId}`,
             render: (
               <div className="flex items-center gap-3 w-full">
                 {isCompleted ? (
@@ -443,7 +444,7 @@ const ResultsPage: React.FC = () => {
                 ) : (
                   <CircleDot className="h-4 w-4 text-yellow-500 flex-shrink-0" />
                 )}
-                <span className="font-bold w-6 text-center">{race.order}</span>
+                <span className="font-bold w-10 text-center">{roundLabel(race, races)}</span>
                 <span>{circuit?.flag}</span>
                 <span className="truncate">{circuit?.name || race.circuitId}</span>
               </div>

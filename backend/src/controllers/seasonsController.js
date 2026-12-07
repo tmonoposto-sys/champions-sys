@@ -76,7 +76,7 @@ export const closeSeason = async (req, res) => {
 
     const data = await loadSeasonData(db, championshipCode, seasonIdOf(season));
     const completedRaceIds = new Set(data.results.filter((r) => isRaceCompleted(r)).map((r) => r.raceId));
-    const completed = data.races.filter((race) => completedRaceIds.has(race._id));
+    const completed = data.races.filter((race) => !race.isPreseason && completedRaceIds.has(race._id));
     if (completed.length === 0) {
       return res.status(409).json({ error: 'Termina al menos una carrera antes de cerrar la temporada' });
     }
