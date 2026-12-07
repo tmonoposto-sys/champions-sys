@@ -1,6 +1,7 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
 import { mergeTeamSnapshot } from '../../../shared/scoring.js';
+import { resolveSeason, assertWritable, seasonIdOf, seasonOfDocument, handleError } from '../lib/seasons.js';
 
 // Escudería de cada piloto en esta carrera. Los _id de la base son ObjectId; la lógica compartida usa texto.
 async function buildTeamSnapshot(db, championshipCode, raceId, participantIds) {
@@ -13,23 +14,34 @@ async function buildTeamSnapshot(db, championshipCode, raceId, participantIds) {
   return mergeTeamSnapshot(existing?.teamByDriver, participantIds, plainDrivers);
 }
 
+// La carrera define la temporada de su resultado. Sin carrera válida no se guarda nada.
+async function raceOf(db, raceId) {
+  if (!ObjectId.isValid(raceId)) return null;
+  return db.collection('races').findOne({ _id: new ObjectId(raceId) });
+}
+
 export const listResults = async (req, res) => {
   try {
-    const { code } = req.body;
+    const { code, seasonId } = req.body;
 
     if (!code) {
       return res.status(400).json({ error: 'Código es requerido' });
     }
 
     const db = getDB();
+    const championshipCode = code.toUpperCase();
+    const season = await resolveSeason(db, championshipCode, seasonId);
+    if (!season) {
+      return res.json([]);
+    }
+
     const results = await db.collection('results')
-      .find({ championshipCode: code.toUpperCase() })
+      .find({ championshipCode, seasonId: seasonIdOf(season) })
       .toArray();
 
     res.json(results);
   } catch (error) {
-    console.error('Error listando resultados:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error listando resultados:');
   }
 };
 
@@ -42,22 +54,21 @@ export const getRaceResult = async (req, res) => {
     }
 
     const db = getDB();
-    const result = await db.collection('results').findOne({ 
+    const result = await db.collection('results').findOne({
       championshipCode: code.toUpperCase(),
-      raceId 
+      raceId
     });
 
-    res.json(result || { 
+    res.json(result || {
       championshipCode: code.toUpperCase(),
       raceId,
-      qualifying: [], 
-      race: [], 
+      qualifying: [],
+      race: [],
       raceEntries: [],
-      fastestLap: null 
+      fastestLap: null
     });
   } catch (error) {
-    console.error('Error obteniendo resultado:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error obteniendo resultado:');
   }
 };
 
@@ -71,12 +82,19 @@ export const saveQualifyingResult = async (req, res) => {
 
     const db = getDB();
     const championshipCode = code.toUpperCase();
+    const race = await raceOf(db, raceId);
+    if (!race) {
+      return res.status(404).json({ error: 'Carrera no encontrada' });
+    }
+    assertWritable(await seasonOfDocument(db, race));
+
     const teamByDriver = await buildTeamSnapshot(db, championshipCode, raceId, qualifying.map((q) => q.driverId));
     await db.collection('results').updateOne(
       { championshipCode, raceId },
       {
         $set: {
           championshipCode,
+          seasonId: race.seasonId,
           raceId,
           qualifying,
           teamByDriver,
@@ -88,8 +106,7 @@ export const saveQualifyingResult = async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error guardando clasificación:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error guardando clasificación:');
   }
 };
 
@@ -103,6 +120,12 @@ export const saveRaceResult = async (req, res) => {
 
     const db = getDB();
     const championshipCode = code.toUpperCase();
+    const raceDoc = await raceOf(db, raceId);
+    if (!raceDoc) {
+      return res.status(404).json({ error: 'Carrera no encontrada' });
+    }
+    assertWritable(await seasonOfDocument(db, raceDoc));
+
     const entries = Array.isArray(raceEntries) ? raceEntries : [];
     const participants = [...race, ...entries.map((entry) => entry.driverId)].filter(Boolean);
     const teamByDriver = await buildTeamSnapshot(db, championshipCode, raceId, participants);
@@ -111,6 +134,7 @@ export const saveRaceResult = async (req, res) => {
       {
         $set: {
           championshipCode,
+          seasonId: raceDoc.seasonId,
           raceId,
           race,
           raceEntries: entries,
@@ -124,8 +148,7 @@ export const saveRaceResult = async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error guardando resultado de carrera:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error guardando resultado de carrera:');
   }
 };
 
@@ -161,6 +184,7 @@ export const setResultTeams = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ error: 'Esta carrera todavía no tiene resultados' });
     }
+    assertWritable(await seasonOfDocument(db, existing));
 
     await db.collection('results').updateOne(
       { championshipCode, raceId },
@@ -169,7 +193,6 @@ export const setResultTeams = async (req, res) => {
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error corrigiendo escuderías de la carrera:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error corrigiendo escuderías de la carrera:');
   }
 };

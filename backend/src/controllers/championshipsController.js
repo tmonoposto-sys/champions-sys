@@ -1,4 +1,5 @@
 import { getDB } from '../config/database.js';
+import { ensureFirstSeason, seasonIdOf } from '../lib/seasons.js';
 
 export const loginChampionship = async (req, res) => {
   try {
@@ -98,6 +99,9 @@ export const createChampionship = async (req, res) => {
       createdAt: new Date(),
     });
 
+    // Todo campeonato nuevo empieza con su Temporada 1.
+    await ensureFirstSeason(db, code);
+
     res.json({ success: true, id: result.insertedId.toString(), code });
   } catch (error) {
     console.error('Error creando campeonato:', error);
@@ -166,7 +170,11 @@ export const resetData = async (req, res) => {
       return res.status(401).json({ error: 'Usuario no autorizado' });
     }
 
-    const filter = { championshipCode };
+    // Sin "all", solo se borra la temporada en curso: las cerradas no se tocan.
+    const season = await ensureFirstSeason(db, championshipCode);
+    const filter = target === 'all'
+      ? { championshipCode }
+      : { championshipCode, seasonId: seasonIdOf(season) };
     const deleted = {};
 
     if (target === 'results' || target === 'all') {
@@ -188,6 +196,10 @@ export const resetData = async (req, res) => {
     if (target === 'all') {
       const r = await db.collection('circuits').deleteMany(filter);
       deleted.circuits = r.deletedCount;
+      // "Borrar todo" también elimina las temporadas cerradas y deja una Temporada 1 vacía.
+      const seasons = await db.collection('seasons').deleteMany({ championshipCode });
+      deleted.seasons = seasons.deletedCount;
+      await ensureFirstSeason(db, championshipCode);
     }
 
     res.json({ success: true, deleted });

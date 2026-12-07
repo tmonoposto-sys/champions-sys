@@ -1,30 +1,37 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
+import { resolveSeason, assertWritable, ensureFirstSeason, seasonIdOf, seasonOfDocument, handleError } from '../lib/seasons.js';
 
 export const listRaces = async (req, res) => {
   try {
-    const { code } = req.body;
+    const { code, seasonId } = req.body;
 
     if (!code) {
       return res.status(400).json({ error: 'Código es requerido' });
     }
 
     const db = getDB();
+    const championshipCode = code.toUpperCase();
+    const season = await resolveSeason(db, championshipCode, seasonId);
+    if (!season) {
+      return res.json([]);
+    }
+
     const races = await db.collection('races')
-      .find({ championshipCode: code.toUpperCase() })
+      .find({ championshipCode, seasonId: seasonIdOf(season) })
       .sort({ order: 1 })
       .toArray();
 
     res.json(races);
   } catch (error) {
-    console.error('Error listando carreras:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error listando carreras:');
   }
 };
 
-async function normalizeOrders(db, championshipCode) {
+// El orden del calendario es único dentro de cada temporada.
+async function normalizeOrders(db, championshipCode, seasonId) {
   const races = await db.collection('races')
-    .find({ championshipCode })
+    .find({ championshipCode, seasonId })
     .sort({ order: 1 })
     .toArray();
 
@@ -50,14 +57,18 @@ export const createRace = async (req, res) => {
 
     const championshipCode = code.toUpperCase();
     const db = getDB();
+    const season = await ensureFirstSeason(db, championshipCode);
+    assertWritable(season);
+    const seasonId = seasonIdOf(season);
 
     await db.collection('races').updateMany(
-      { championshipCode, order: { $gte: order } },
+      { championshipCode, seasonId, order: { $gte: order } },
       { $inc: { order: 1 } }
     );
 
     const result = await db.collection('races').insertOne({
       championshipCode,
+      seasonId,
       circuitId,
       order,
       isSprint: isSprint || false,
@@ -66,12 +77,11 @@ export const createRace = async (req, res) => {
       createdAt: new Date(),
     });
 
-    await normalizeOrders(db, championshipCode);
+    await normalizeOrders(db, championshipCode, seasonId);
 
     res.json({ success: true, id: result.insertedId.toString() });
   } catch (error) {
-    console.error('Error creando carrera:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error creando carrera:');
   }
 };
 
@@ -88,19 +98,21 @@ export const updateRace = async (req, res) => {
     if (!existing) {
       return res.status(404).json({ error: 'Carrera no encontrada' });
     }
+    assertWritable(await seasonOfDocument(db, existing));
 
     const oldOrder = existing.order;
     const championshipCode = existing.championshipCode;
+    const seasonId = existing.seasonId;
 
     if (oldOrder !== order) {
       if (order > oldOrder) {
         await db.collection('races').updateMany(
-          { championshipCode, _id: { $ne: new ObjectId(id) }, order: { $gt: oldOrder, $lte: order } },
+          { championshipCode, seasonId, _id: { $ne: new ObjectId(id) }, order: { $gt: oldOrder, $lte: order } },
           { $inc: { order: -1 } }
         );
       } else {
         await db.collection('races').updateMany(
-          { championshipCode, _id: { $ne: new ObjectId(id) }, order: { $gte: order, $lt: oldOrder } },
+          { championshipCode, seasonId, _id: { $ne: new ObjectId(id) }, order: { $gte: order, $lt: oldOrder } },
           { $inc: { order: 1 } }
         );
       }
@@ -111,12 +123,11 @@ export const updateRace = async (req, res) => {
       { $set: { circuitId, order, isSprint, isRain, isDoublePoints: isDoublePoints || false, updatedAt: new Date() } }
     );
 
-    await normalizeOrders(db, championshipCode);
+    await normalizeOrders(db, championshipCode, seasonId);
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error actualizando carrera:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error actualizando carrera:');
   }
 };
 
@@ -130,15 +141,17 @@ export const deleteRace = async (req, res) => {
 
     const db = getDB();
     const existing = await db.collection('races').findOne({ _id: new ObjectId(id) });
+    if (existing) {
+      assertWritable(await seasonOfDocument(db, existing));
+    }
     await db.collection('races').deleteOne({ _id: new ObjectId(id) });
 
     if (existing) {
-      await normalizeOrders(db, existing.championshipCode);
+      await normalizeOrders(db, existing.championshipCode, existing.seasonId);
     }
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error eliminando carrera:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error eliminando carrera:');
   }
 };

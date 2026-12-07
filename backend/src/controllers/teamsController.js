@@ -1,23 +1,29 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
+import { resolveSeason, assertWritable, ensureFirstSeason, seasonIdOf, seasonOfDocument, handleError } from '../lib/seasons.js';
 
 export const listTeams = async (req, res) => {
   try {
-    const { code } = req.body;
+    const { code, seasonId } = req.body;
 
     if (!code) {
       return res.status(400).json({ error: 'Código es requerido' });
     }
 
     const db = getDB();
+    const championshipCode = code.toUpperCase();
+    const season = await resolveSeason(db, championshipCode, seasonId);
+    if (!season) {
+      return res.json([]);
+    }
+
     const teams = await db.collection('teams')
-      .find({ championshipCode: code.toUpperCase() })
+      .find({ championshipCode, seasonId: seasonIdOf(season) })
       .toArray();
 
     res.json(teams);
   } catch (error) {
-    console.error('Error listando equipos:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error listando equipos:');
   }
 };
 
@@ -30,17 +36,24 @@ export const createTeam = async (req, res) => {
     }
 
     const db = getDB();
-    const result = await db.collection('teams').insertOne({
-      championshipCode: code.toUpperCase(),
+    const championshipCode = code.toUpperCase();
+    const season = await ensureFirstSeason(db, championshipCode);
+    assertWritable(season);
+
+    const _id = new ObjectId();
+    await db.collection('teams').insertOne({
+      _id,
+      championshipCode,
+      seasonId: seasonIdOf(season),
+      franchiseId: _id.toString(),
       name,
       color,
       createdAt: new Date(),
     });
 
-    res.json({ success: true, id: result.insertedId.toString() });
+    res.json({ success: true, id: _id.toString() });
   } catch (error) {
-    console.error('Error creando equipo:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error creando equipo:');
   }
 };
 
@@ -53,15 +66,20 @@ export const updateTeam = async (req, res) => {
     }
 
     const db = getDB();
+    const team = await db.collection('teams').findOne({ _id: new ObjectId(id) });
+    if (!team) {
+      return res.status(404).json({ error: 'Escudería no encontrada' });
+    }
+    assertWritable(await seasonOfDocument(db, team));
+
     await db.collection('teams').updateOne(
-      { _id: new ObjectId(id) },
+      { _id: team._id },
       { $set: { name, color, updatedAt: new Date() } }
     );
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error actualizando equipo:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error actualizando equipo:');
   }
 };
 
@@ -74,11 +92,14 @@ export const deleteTeam = async (req, res) => {
     }
 
     const db = getDB();
-    await db.collection('teams').deleteOne({ _id: new ObjectId(id) });
+    const team = await db.collection('teams').findOne({ _id: new ObjectId(id) });
+    if (team) {
+      assertWritable(await seasonOfDocument(db, team));
+      await db.collection('teams').deleteOne({ _id: team._id });
+    }
 
     res.json({ success: true });
   } catch (error) {
-    console.error('Error eliminando equipo:', error);
-    res.status(500).json({ error: 'Error interno del servidor' });
+    handleError(res, error, 'Error eliminando equipo:');
   }
 };
