@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -39,6 +40,7 @@ const RacesPage: React.FC = () => {
     order: 1,
     isSprint: false,
     isRain: false,
+    isDoublePoints: false,
   });
   const [saving, setSaving] = useState(false);
 
@@ -80,13 +82,13 @@ const RacesPage: React.FC = () => {
 
   const openCreateDialog = () => {
     setEditingRace(null);
-    setFormData({ circuitId: "", order: races.length + 1, isSprint: false, isRain: false });
+    setFormData({ circuitId: "", order: races.length + 1, isSprint: false, isRain: false, isDoublePoints: false });
     setDialogOpen(true);
   };
 
   const openEditDialog = (race: Race) => {
     setEditingRace(race);
-    setFormData({ circuitId: race.circuitId, order: race.order, isSprint: race.isSprint, isRain: race.isRain });
+    setFormData({ circuitId: race.circuitId, order: race.order, isSprint: race.isSprint, isRain: race.isRain, isDoublePoints: Boolean(race.isDoublePoints) });
     setDialogOpen(true);
   };
 
@@ -100,9 +102,9 @@ const RacesPage: React.FC = () => {
     setSaving(true);
     let result;
     if (editingRace) {
-      result = await updateRace(editingRace._id, formData.circuitId, formData.order, formData.isSprint, formData.isRain);
+      result = await updateRace(editingRace._id, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints);
     } else {
-      result = await createRace(championship.code, formData.circuitId, formData.order, formData.isSprint, formData.isRain);
+      result = await createRace(championship.code, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints);
     }
     setSaving(false);
 
@@ -229,6 +231,11 @@ const RacesPage: React.FC = () => {
                             <CloudRain className="h-3 w-3" /> Lluvia
                           </span>
                         )}
+                        {race.isDoublePoints && (
+                          <span className="bg-primary-strong text-white text-xs font-bold px-2 py-0.5 rounded">
+                            ×2 puntos
+                          </span>
+                        )}
                       </div>
                       <p className="text-sm text-muted-foreground">{circuit?.circuit}</p>
                     </div>
@@ -295,6 +302,13 @@ const RacesPage: React.FC = () => {
               <Label htmlFor="isRain" className="flex items-center gap-2">
                 <CloudRain className="h-4 w-4 text-blue-500" /> Carrera en Lluvia
               </Label>
+            </div>
+            <div className="flex items-center justify-between gap-4 rounded-md border p-3">
+              <div>
+                <Label htmlFor="isDoublePoints" className="font-semibold">Puntos dobles</Label>
+                <p className="text-xs text-muted-foreground">Esta carrera reparte el doble a pilotos y escuderías</p>
+              </div>
+              <Switch id="isDoublePoints" checked={formData.isDoublePoints} onCheckedChange={(checked) => setFormData({ ...formData, isDoublePoints: checked })} />
             </div>
           </div>
           <DialogFooter>

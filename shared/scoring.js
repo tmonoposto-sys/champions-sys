@@ -67,11 +67,15 @@ export const isRaceCompleted = (result) => Boolean(result?.race?.length);
 
 export const racePointsTable = (race) => (race?.isSprint ? POINTS_SPRINT : POINTS_RACE);
 
+// "Puntos dobles" multiplica por dos todo lo que reparte la carrera (posiciones y vuelta rápida).
+export const doublePointsMultiplier = (race) => (race?.isDoublePoints ? 2 : 1);
+
 // Puntos por carrera. Solo los clasificados (status OK) puntúan; DNF y DSQ dan 0.
 // La vuelta rápida suma 1 punto si la marca un clasificado dentro del top 10.
 export const scoreRace = (race, result, drivers = []) => {
   const ordered = getOrderedRaceEntries(result);
   const table = racePointsTable(race);
+  const multiplier = doublePointsMultiplier(race);
   const driverById = new Map(drivers.map((driver) => [driver._id, driver]));
   const fastestLapId = result?.fastestLap || null;
 
@@ -82,11 +86,11 @@ export const scoreRace = (race, result, drivers = []) => {
     const isClassified = entry.status === 'OK';
     const classifiedPosition = isClassified ? classifiedCount + 1 : null;
 
-    const racePoints = isClassified ? table[classifiedCount] || 0 : 0;
+    const racePoints = isClassified ? (table[classifiedCount] || 0) * multiplier : 0;
     const hasFastestLap = Boolean(
       isClassified && fastestLapId === entry.driverId && classifiedCount < FASTEST_LAP_MAX_POSITION
     );
-    const fastestLapPoints = hasFastestLap ? FASTEST_LAP_POINTS : 0;
+    const fastestLapPoints = hasFastestLap ? FASTEST_LAP_POINTS * multiplier : 0;
 
     if (isClassified) classifiedCount += 1;
 
@@ -112,10 +116,11 @@ export const getRemainingRaces = (races, results) => {
 };
 
 // Máximo de puntos que un piloto puede sumar en una carrera (ganar + vuelta rápida).
-export const maxDriverPoints = (race) => racePointsTable(race)[0] + FASTEST_LAP_POINTS;
+export const maxDriverPoints = (race) =>
+  (racePointsTable(race)[0] + FASTEST_LAP_POINTS) * doublePointsMultiplier(race);
 
 // Máximo de puntos que una escudería puede sumar en una carrera (sus dos mejores pilotos + vuelta rápida).
 export const maxTeamPoints = (race) => {
   const table = racePointsTable(race);
-  return (table[0] || 0) + (table[1] || 0) + FASTEST_LAP_POINTS;
+  return ((table[0] || 0) + (table[1] || 0) + FASTEST_LAP_POINTS) * doublePointsMultiplier(race);
 };

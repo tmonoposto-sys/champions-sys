@@ -39,3 +39,13 @@ test('máximos', () => {
   assert.equal(maxDriverPoints(race), 26);
   assert.equal(maxTeamPoints(race), 44);
 });
+
+test('×2 aplica a posiciones y vuelta rápida', () => {
+  const doubled = { ...race, isDoublePoints: true };
+  const r = { ...result, fastestLap: 'a' };
+  assert.deepEqual(scoreRace(doubled, r, drivers).map((s) => s.points), [52, 36, 0]);
+});
+
+test('×2 en sprint', () => {
+  assert.equal(maxDriverPoints({ isSprint: true, isDoublePoints: true }), 18);
+});

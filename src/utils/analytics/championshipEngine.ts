@@ -1,6 +1,6 @@
 import { Driver, Race, RaceResult, Team } from "@/services/api";
 import { getCircuitTrackProfile, TrackProfile } from "@/data/circuits";
-import { scoreRace, maxDriverPoints, maxTeamPoints } from "@shared/scoring.js";
+import { scoreRace, maxDriverPoints, maxTeamPoints, doublePointsMultiplier } from "@shared/scoring.js";
 
 export interface EntityStats {
   id: string;
@@ -12,6 +12,7 @@ export interface EntityStats {
     points: number;
     isSprint: boolean;
     isRain: boolean;
+    multiplier: number;
     trackProfile: TrackProfile;
   }>;
 }
@@ -120,6 +121,7 @@ export const computeDriverStats = (
         points,
         isSprint: race.isSprint,
         isRain: race.isRain,
+        multiplier: doublePointsMultiplier(race),
         trackProfile: getCircuitTrackProfile(race.circuitId)
       });
     });
@@ -167,6 +169,7 @@ export const computeConstructorStats = (
         points,
         isSprint: race.isSprint,
         isRain: race.isRain,
+        multiplier: doublePointsMultiplier(race),
         trackProfile: getCircuitTrackProfile(race.circuitId)
       });
     });
@@ -212,9 +215,11 @@ const average = (values: number[]) => {
 };
 
 const buildEntityFactorStats = (entity: EntityStats, trendWindow: number): EntityFactorStats => {
-  const samples = entity.raceSamples;
-  const baseAvg = average(entity.perRacePoints);
-  const formAvg = averageLastN(entity.perRacePoints, trendWindow);
+  // Los promedios se calculan sin el ×2 de cada carrera, para que una carrera doble no infle la forma.
+  const samples = entity.raceSamples.map((s) => ({ ...s, points: s.points / (s.multiplier || 1) }));
+  const perRace = samples.map((s) => s.points);
+  const baseAvg = average(perRace);
+  const formAvg = averageLastN(perRace, trendWindow);
   const sprintAvg = average(samples.filter((s) => s.isSprint).map((s) => s.points)) || baseAvg;
   const rainAvg = average(samples.filter((s) => s.isRain).map((s) => s.points)) || baseAvg;
 
@@ -287,6 +292,7 @@ export const getTitleNeedRealistic = (
 
     for (const race of remainingDetailed) {
       const profile = getCircuitTrackProfile(race.circuitId);
+      const multiplier = doublePointsMultiplier(race);
       allEntities.forEach((entity) => {
         const feature = featuresByEntity.get(entity.id);
         if (!feature) return;
@@ -295,14 +301,14 @@ export const getTitleNeedRealistic = (
         const rainWeight = race.isRain ? feature.rainAvg : feature.baseAvg;
         const profileWeight = feature.profileAvg[profile];
         const expected =
-          feature.baseAvg * 0.35 +
+          (feature.baseAvg * 0.35 +
           feature.formAvg * 0.30 +
           sprintWeight * 0.15 +
           rainWeight * 0.10 +
-          profileWeight * 0.10;
+          profileWeight * 0.10) * multiplier;
         const variance = Math.max(2.2, expected * 0.28);
         const randomDelta = (Math.random() - 0.5) * 2 * variance;
-        const racePoints = Math.max(0, Math.min(maxPointsPerRace, expected + randomDelta));
+        const racePoints = Math.max(0, Math.min(maxPointsPerRace * multiplier, expected + randomDelta));
         totals.set(entity.id, (totals.get(entity.id) || 0) + racePoints);
       });
     }

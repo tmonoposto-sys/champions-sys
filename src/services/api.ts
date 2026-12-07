@@ -78,11 +78,11 @@ export const deleteDriver = (id: string) =>
 export const listRaces = (code: string) =>
   callApi<Race[]>("races", "list", { code });
 
-export const createRace = (code: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean) =>
-  callApi("races", "create", { code, circuitId, order, isSprint, isRain });
+export const createRace = (code: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean, isDoublePoints = false) =>
+  callApi("races", "create", { code, circuitId, order, isSprint, isRain, isDoublePoints });
 
-export const updateRace = (id: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean) =>
-  callApi("races", "update", { id, circuitId, order, isSprint, isRain });
+export const updateRace = (id: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean, isDoublePoints = false) =>
+  callApi("races", "update", { id, circuitId, order, isSprint, isRain, isDoublePoints });
 
 export const deleteRace = (id: string) =>
   callApi("races", "delete", { id });
@@ -151,6 +151,7 @@ export interface Race {
   order: number;
   isSprint: boolean;
   isRain: boolean;
+  isDoublePoints?: boolean;
 }
 
 export interface QualifyingEntry {

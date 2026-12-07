@@ -56,6 +56,7 @@ export function getOrderedRaceEntries(result?: ResultLike | null): OrderedEntry[
 export function getOrderedRaceDriverIds(result?: ResultLike | null): string[];
 export function isRaceCompleted(result?: ResultLike | null): boolean;
 export function racePointsTable(race?: RaceLike | null): number[];
+export function doublePointsMultiplier(race?: RaceLike | null): 1 | 2;
 export function scoreRace(race: RaceLike, result: ResultLike | null | undefined, drivers?: DriverLike[]): ScoredEntry[];
 export function getRemainingRaces<R extends RaceLike>(races: R[], results: ResultLike[]): R[];
 export function maxDriverPoints(race: RaceLike): number;
