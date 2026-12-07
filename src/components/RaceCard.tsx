@@ -7,6 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Link, useParams } from 'react-router-dom';
 import { getOrderedQualifyingEntries, getOrderedRaceEntries } from '@/utils/raceOrder';
 import { scoreRace } from '@shared/scoring.js';
+import { formatRaceDates } from '@shared/dates.js';
 
 type CircuitInfo = { id: string; name: string; circuit: string; country: string; flag: string } | null;
 
@@ -94,6 +95,7 @@ export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInf
   const flag = circuit?.flag ?? "🏁";
   const name = circuit?.name ?? gp.circuitId ?? "Circuito";
   const circuitName = circuit?.circuit ?? "";
+  const dates = formatRaceDates(gp);
 
   return (
     <div
@@ -110,7 +112,10 @@ export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInf
           <span className="text-2xl sm:text-3xl flex-shrink-0">{flag}</span>
           <div className="min-w-0 flex-1">
             <h3 className="font-bold text-sm sm:text-base text-foreground truncate">{name}</h3>
-            <p className="text-xs sm:text-sm text-muted-foreground truncate">{circuitName}</p>
+            <p className="text-xs sm:text-sm text-muted-foreground truncate">
+              {dates && <span className="font-semibold text-foreground">{dates} · </span>}
+              {circuitName}
+            </p>
           </div>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">

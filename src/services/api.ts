@@ -81,11 +81,11 @@ export const deleteDriver = (id: string) =>
 export const listRaces = (code: string, seasonId?: string) =>
   callApi<Race[]>("races", "list", { code, seasonId });
 
-export const createRace = (code: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean, isDoublePoints = false, isPreseason = false) =>
-  callApi("races", "create", { code, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason });
+export const createRace = (code: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean, isDoublePoints = false, isPreseason = false, startDate = "", endDate = "") =>
+  callApi("races", "create", { code, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason, startDate, endDate });
 
-export const updateRace = (id: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean, isDoublePoints = false, isPreseason = false) =>
-  callApi("races", "update", { id, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason });
+export const updateRace = (id: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean, isDoublePoints = false, isPreseason = false, startDate = "", endDate = "") =>
+  callApi("races", "update", { id, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason, startDate, endDate });
 
 export const deleteRace = (id: string) =>
   callApi("races", "delete", { id });
@@ -213,6 +213,9 @@ export interface Race {
   isDoublePoints?: boolean;
   // Solo para registrar tiempos: no puntúa ni cuenta en indicadores
   isPreseason?: boolean;
+  // AAAA-MM-DD; endDate solo para carreras de más de un día
+  startDate?: string | null;
+  endDate?: string | null;
 }
 
 export interface QualifyingEntry {

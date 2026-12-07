@@ -1,5 +1,6 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
+import { normalizeRaceDates } from '../../../shared/dates.js';
 import { resolveSeason, assertWritable, ensureFirstSeason, seasonIdOf, seasonOfDocument, handleError, seasonFilter } from '../lib/seasons.js';
 
 export const listRaces = async (req, res) => {
@@ -49,7 +50,7 @@ async function normalizeOrders(db, championshipCode, seasonId) {
 
 export const createRace = async (req, res) => {
   try {
-    const { code, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason } = req.body;
+    const { code, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason, startDate, endDate } = req.body;
 
     if (!code || !circuitId || order === undefined) {
       return res.status(400).json({ error: 'Código, circuitId y orden son requeridos' });
@@ -75,6 +76,7 @@ export const createRace = async (req, res) => {
       isSprint: !isPreseason && Boolean(isSprint),
       isRain: isRain || false,
       isDoublePoints: !isPreseason && Boolean(isDoublePoints),
+      ...normalizeRaceDates(startDate, endDate),
       createdAt: new Date(),
     });
 
@@ -88,7 +90,7 @@ export const createRace = async (req, res) => {
 
 export const updateRace = async (req, res) => {
   try {
-    const { id, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason } = req.body;
+    const { id, circuitId, order, isSprint, isRain, isDoublePoints, isPreseason, startDate, endDate } = req.body;
 
     if (!id || !circuitId || order === undefined) {
       return res.status(400).json({ error: 'ID, circuitId y orden son requeridos' });
@@ -130,6 +132,8 @@ export const updateRace = async (req, res) => {
           isSprint: !preseason && Boolean(isSprint),
           isRain,
           isDoublePoints: !preseason && Boolean(isDoublePoints),
+          // Si no se envían, las fechas se conservan
+          ...(startDate === undefined ? {} : normalizeRaceDates(startDate, endDate)),
           updatedAt: new Date(),
         },
       }

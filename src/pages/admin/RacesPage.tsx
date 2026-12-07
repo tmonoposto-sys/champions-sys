@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { roundLabel, roundNumber } from "@shared/scoring.js";
+import { formatRaceDates } from "@shared/dates.js";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -43,6 +44,8 @@ const RacesPage: React.FC = () => {
     isRain: false,
     isDoublePoints: false,
     isPreseason: false,
+    startDate: "",
+    endDate: "",
   });
   const [saving, setSaving] = useState(false);
 
@@ -84,13 +87,13 @@ const RacesPage: React.FC = () => {
 
   const openCreateDialog = () => {
     setEditingRace(null);
-    setFormData({ circuitId: "", order: races.length + 1, isSprint: false, isRain: false, isDoublePoints: false, isPreseason: false });
+    setFormData({ circuitId: "", order: races.length + 1, isSprint: false, isRain: false, isDoublePoints: false, isPreseason: false, startDate: "", endDate: "" });
     setDialogOpen(true);
   };
 
   const openEditDialog = (race: Race) => {
     setEditingRace(race);
-    setFormData({ circuitId: race.circuitId, order: race.order, isSprint: race.isSprint, isRain: race.isRain, isDoublePoints: Boolean(race.isDoublePoints), isPreseason: Boolean(race.isPreseason) });
+    setFormData({ circuitId: race.circuitId, order: race.order, isSprint: race.isSprint, isRain: race.isRain, isDoublePoints: Boolean(race.isDoublePoints), isPreseason: Boolean(race.isPreseason), startDate: race.startDate || "", endDate: race.endDate || "" });
     setDialogOpen(true);
   };
 
@@ -104,9 +107,9 @@ const RacesPage: React.FC = () => {
     setSaving(true);
     let result;
     if (editingRace) {
-      result = await updateRace(editingRace._id, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints, formData.isPreseason);
+      result = await updateRace(editingRace._id, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints, formData.isPreseason, formData.startDate, formData.endDate);
     } else {
-      result = await createRace(championship.code, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints, formData.isPreseason);
+      result = await createRace(championship.code, formData.circuitId, formData.order, formData.isSprint, formData.isRain, formData.isDoublePoints, formData.isPreseason, formData.startDate, formData.endDate);
     }
     setSaving(false);
 
@@ -242,7 +245,10 @@ const RacesPage: React.FC = () => {
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-muted-foreground">{circuit?.circuit}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {formatRaceDates(race) && <span className="font-semibold text-foreground">{formatRaceDates(race)} · </span>}
+                        {circuit?.circuit}
+                      </p>
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -295,6 +301,16 @@ const RacesPage: React.FC = () => {
                 value={formData.order}
                 onChange={(e) => setFormData({ ...formData, order: parseInt(e.target.value) || 1 })}
               />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2">
+                <Label htmlFor="startDate">Fecha</Label>
+                <Input id="startDate" type="date" value={formData.startDate} onChange={(e) => setFormData({ ...formData, startDate: e.target.value })} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="endDate">Hasta (opcional)</Label>
+                <Input id="endDate" type="date" min={formData.startDate} value={formData.endDate} onChange={(e) => setFormData({ ...formData, endDate: e.target.value })} />
+              </div>
             </div>
             <div className="flex items-center space-x-2">
               <Checkbox id="isSprint" disabled={formData.isPreseason} checked={formData.isSprint} onCheckedChange={(checked) => setFormData({ ...formData, isSprint: checked === true })} />
