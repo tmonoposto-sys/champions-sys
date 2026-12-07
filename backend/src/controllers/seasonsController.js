@@ -203,6 +203,31 @@ export const createSeason = async (req, res) => {
     }
 
     const championPersonId = previous.champion?.personId;
+
+    // Números de la temporada nueva, calculados antes de escribir nada.
+    // El 1 solo lo toma el campeón si lo pidió; quien lo tuvo y ya no es campeón vuelve a su número base.
+    const usedNumbers = new Set();
+    const assignments = new Map();
+    for (const driver of selectedDrivers) {
+      const personId = driver.personId ?? driver._id.toString();
+      const keepsNumberOne = Boolean(championUsesNumberOne && championPersonId && personId === championPersonId);
+      const baseNumber = driver.originalNumber ?? driver.number;
+      let number = keepsNumberOne ? 1 : (driver.number === 1 ? baseNumber : driver.number);
+      if (!keepsNumberOne && (!Number.isInteger(number) || number < 2 || number > 99 || usedNumbers.has(number))) {
+        number = null;
+        for (let candidate = 2; candidate <= 99; candidate++) {
+          if (!usedNumbers.has(candidate)) {
+            number = candidate;
+            break;
+          }
+        }
+        if (number === null) {
+          return res.status(409).json({ error: 'No hay números libres para los pilotos que continúan' });
+        }
+      }
+      usedNumbers.add(number);
+      assignments.set(driver._id.toString(), { number, baseNumber, personId });
+    }
     const newSeasonId = new ObjectId();
     const number = previous.number + 1;
     const newSeasonIdText = newSeasonId.toString();
@@ -236,16 +261,18 @@ export const createSeason = async (req, res) => {
     }
 
     for (const driver of selectedDrivers) {
-      const keepsNumberOne = championUsesNumberOne && championPersonId && (driver.personId ?? driver._id.toString()) === championPersonId;
+      const assignment = assignments.get(driver._id.toString());
       await db.collection('drivers').insertOne({
         championshipCode,
         seasonId: newSeasonIdText,
-        personId: driver.personId ?? driver._id.toString(),
+        personId: assignment.personId,
         name: driver.name,
         teamId: teamMap.get(driver.teamId),
-        number: keepsNumberOne ? 1 : driver.number,
+        number: assignment.number,
+        originalNumber: assignment.baseNumber,
         previousNumber: driver.number,
         estado: driver.estado,
+        color: driver.color ?? null,
         createdAt: new Date(),
       });
     }

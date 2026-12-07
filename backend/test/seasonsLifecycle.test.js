@@ -95,8 +95,11 @@ test('empate en el primer puesto exige elegir al campeón', async () => {
   try {
     const { t1, t2, rojas, duarte, race } = await seedLeague(server);
     // Segunda carrera con el mismo resultado invertido: mismos puntos, mismas victorias
-    const race2 = (await server.db.collection('races').insertOne({ championshipCode: 'LIGA', circuitId: 'spa', order: 2 })).insertedId.toString();
-    await server.db.collection('results').insertOne({ championshipCode: 'LIGA', raceId: race2, race: [duarte, rojas], raceEntries: [], fastestLap: null });
+    // La carrera nueva debe ir en la temporada en curso, como las que crea la app
+    const season = await server.db.collection('seasons').findOne({ championshipCode: 'LIGA', status: 'active' });
+    const seasonId = season._id.toString();
+    const race2 = (await server.db.collection('races').insertOne({ championshipCode: 'LIGA', seasonId, circuitId: 'spa', order: 2 })).insertedId.toString();
+    await server.db.collection('results').insertOne({ championshipCode: 'LIGA', seasonId, raceId: race2, race: [duarte, rojas], raceEntries: [], fastestLap: null });
     const res = await server.post('/seasons/close', { code: 'LIGA', username: 'admin' });
     assert.equal(res.status, 409);
     assert.ok(Array.isArray(res.body.tiedDriverIds));

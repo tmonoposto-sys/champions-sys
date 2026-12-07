@@ -4,7 +4,8 @@ import { resolveSeason, assertWritable, ensureFirstSeason, seasonIdOf, seasonOfD
 import { checkNumber, normalizePlateColor } from '../../../shared/registration.js';
 
 // Números ocupados en la temporada y el campeón de la anterior (para el aviso del número 1).
-async function numberContext(db, championshipCode, season, excludeDriverId) {
+// personId: si es el campeón anterior, puede conservar o recibir el 1 al editarse.
+async function numberContext(db, championshipCode, season, excludeDriverId, personId = null) {
   const seasonId = seasonIdOf(season);
   const others = await db.collection('drivers').find({ championshipCode, seasonId, estado: { $ne: 'Expiloto' } }).toArray();
   const taken = others
@@ -18,7 +19,7 @@ async function numberContext(db, championshipCode, season, excludeDriverId) {
     taken,
     championName: previousChampion?.champion?.name ?? null,
     seasonName: season.name ?? 'temporada',
-    allowOne: false,
+    allowOne: Boolean(personId && previousChampion?.champion?.personId === personId),
   };
 }
 
@@ -106,7 +107,7 @@ export const updateDriver = async (req, res) => {
 
     // Solo se revisa el número si cambia: así un número antiguo fuera de regla no bloquea otras ediciones.
     if (season && Number(number) !== driver.number && estado !== 'Expiloto') {
-      const check = checkNumber(number, await numberContext(db, driver.championshipCode, season, id));
+      const check = checkNumber(number, await numberContext(db, driver.championshipCode, season, id, driver.personId));
       if (!check.ok) {
         return res.status(409).json({ error: check.message, field: 'number' });
       }

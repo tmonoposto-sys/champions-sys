@@ -312,7 +312,10 @@ const ResultsPage: React.FC = () => {
         driverId: entry.driverId,
         time: entry.time || "",
         penaltySeconds: Number(entry.penaltySeconds || 0),
-        status: "DSQ" as const
+        status: "DSQ" as const,
+        s1: entry.s1 || undefined,
+        s2: entry.s2 || undefined,
+        s3: entry.s3 || undefined,
       })));
     setSaving(true);
     const result = await saveQualifyingResult(championship.code, selectedRace._id, sortedQualifying);

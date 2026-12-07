@@ -213,7 +213,7 @@ const RegistrationPage: React.FC = () => {
                     onClick={() => {
                       setForm({ ...form, number: String(n) });
                       const check = checkNumber(n, { taken: info.taken, championName: info.championName, seasonName: info.seasonName, allowOne: false });
-                      setError(check.ok ? null : check.message);
+                      setError("message" in check ? check.message : null);
                     }}
                     className={cn(
                       "relative h-10 rounded-md border text-sm font-bold",

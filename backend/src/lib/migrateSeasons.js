@@ -18,7 +18,8 @@ export async function migrateSeasons(db, { apply = false } = {}) {
     const seasonId = season ? seasonIdOf(season) : null;
 
     for (const name of SEASONED_COLLECTIONS) {
-      const missing = { championshipCode: code, seasonId: { $exists: false } };
+      // $in: [null] atrapa los documentos sin seasonId y los que lo tienen en null (p. ej. resultados guardados antes).
+      const missing = { championshipCode: code, seasonId: { $in: [null] } };
       const count = await db.collection(name).countDocuments(missing);
       report.stamped += count;
       if (apply && count > 0) {
