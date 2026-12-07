@@ -30,7 +30,7 @@ const PublicHome: React.FC = () => {
       {/* Stats Section */}
       <section className="py-8 bg-card border-b border-border">
         <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:flex-nowrap">
             <StatsCard
               title="Líder"
               value={leader?.driver.name || '-'}

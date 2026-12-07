@@ -62,10 +62,9 @@ export const DriverStandingsTable = ({ standings, compact = false }: Props) => {
             <tr
               key={standing.driver.id}
               className={cn(
-                "border-b border-border/50 hover:bg-muted/50 transition-colors animate-slide-up",
+                "border-b border-border/50 hover:bg-muted/50 transition-colors",
                 standing.position <= 3 && "bg-card"
               )}
-              style={{ animationDelay: `${index * 50}ms` }}
             >
               <td className="py-4 px-2">
                 <span

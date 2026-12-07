@@ -123,7 +123,7 @@ const PublicPremium: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <section className="gradient-f1 py-12">
+      <section className="border-b border-border bg-card py-8">
         <div className="container mx-auto px-4">
           <div className="flex items-center gap-4">
             <div className="w-12 h-12 bg-secondary rounded flex items-center justify-center">

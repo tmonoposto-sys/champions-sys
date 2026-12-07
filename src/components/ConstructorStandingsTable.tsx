@@ -78,11 +78,10 @@ export const ConstructorStandingsTable = ({ standings, drivers, compact = false 
                 <tr
                   key={standing.team.id}
                   className={cn(
-                    "border-b border-border/50 hover:bg-muted/50 transition-colors animate-slide-up cursor-pointer",
+                    "border-b border-border/50 hover:bg-muted/50 transition-colors cursor-pointer",
                     standing.position <= 3 && "bg-card",
                     isExpanded && "bg-muted/30"
                   )}
-                  style={{ animationDelay: `${index * 50}ms` }}
                   onClick={() => toggleTeam(standing.team.id)}
                 >
                   <td className="py-2 sm:py-4 px-1 sm:px-2">
