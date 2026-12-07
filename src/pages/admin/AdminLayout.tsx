@@ -11,6 +11,7 @@ import {
   Flag,
   LayoutDashboard,
   Settings,
+  Layers,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
@@ -39,6 +40,7 @@ const AdminLayout: React.FC = () => {
     { path: "/admin/drivers", label: "Pilotos", icon: Users },
     { path: "/admin/races", label: "Carreras", icon: MapPin },
     { path: "/admin/results", label: "Resultados", icon: Trophy },
+    { path: "/admin/seasons", label: "Temporadas", icon: Layers },
     { path: "/admin/settings", label: "Ajustes", icon: Settings },
   ];
 
@@ -106,7 +108,7 @@ const AdminLayout: React.FC = () => {
 
       {/* Bottom Navigation Mobile */}
       <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t z-50 safe-area-bottom">
-        <div className="grid grid-cols-6 h-16">
+        <div className="grid grid-cols-7 h-16">
           {navItems.map((item) => (
             <Link
               key={item.path}

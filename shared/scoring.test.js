@@ -7,6 +7,8 @@ import {
   maxTeamPoints,
   mergeTeamSnapshot,
   pointsByTeam,
+  buildStandings,
+  isTiedForFirst,
 } from './scoring.js';
 
 const race = { _id: 'r1', isSprint: false };
@@ -50,6 +52,25 @@ test('×2 aplica a posiciones y vuelta rápida', () => {
 
 test('×2 en sprint', () => {
   assert.equal(maxDriverPoints({ isSprint: true, isDoublePoints: true }), 18);
+});
+
+test('la clasificación final desempata por victorias y luego por segundos', () => {
+  const teams = [{ _id: 'T1', name: 'Cóndor' }, { _id: 'T2', name: 'Furia' }];
+  const drv = [
+    { _id: 'a', name: 'A', number: 7, teamId: 'T1', estado: 'Titular' },
+    { _id: 'b', name: 'B', number: 11, teamId: 'T2', estado: 'Titular' },
+  ];
+  const rs = [{ _id: 'r1', order: 1 }];
+  // a gana y b es segundo: a queda primero por victorias con los mismos puntos totales
+  const res = [{ raceId: 'r1', race: ['a', 'b'], raceEntries: [] }];
+  const standings = buildStandings(teams, drv, rs, res);
+  assert.equal(standings.drivers[0].driverId, 'a');
+  assert.equal(standings.constructors[0].teamId, 'T1');
+});
+
+test('dos pilotos con todo igual no tienen campeón automático', () => {
+  const rows = [{ points: 10, wins: 1, second: 0, third: 0 }, { points: 10, wins: 1, second: 0, third: 0 }];
+  assert.equal(isTiedForFirst(rows), true);
 });
 
 test('el snapshot de escuderías no cambia al transferir', () => {

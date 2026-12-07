@@ -5,6 +5,7 @@ import * as driversController from '../controllers/driversController.js';
 import * as racesController from '../controllers/racesController.js';
 import * as resultsController from '../controllers/resultsController.js';
 import * as circuitsController from '../controllers/circuitsController.js';
+import * as seasonsController from '../controllers/seasonsController.js';
 
 const router = express.Router();
 
@@ -39,6 +40,12 @@ router.post('/results/get', resultsController.getRaceResult);
 router.post('/results/saveQualifying', resultsController.saveQualifyingResult);
 router.post('/results/saveRace', resultsController.saveRaceResult);
 router.post('/results/setTeams', resultsController.setResultTeams);
+
+// Seasons routes
+router.post('/seasons/list', seasonsController.listSeasons);
+router.post('/seasons/close', seasonsController.closeSeason);
+router.post('/seasons/reopen', seasonsController.reopenSeason);
+router.post('/seasons/create', seasonsController.createSeason);
 
 // Circuits routes
 router.post('/circuits/list', circuitsController.listCircuits);

@@ -20,6 +20,8 @@ import PublicLayout from "./pages/public/PublicLayout";
 import PublicHome from "./pages/public/PublicHome";
 import PublicDrivers from "./pages/public/PublicDrivers";
 import PublicDriverProfile from "./pages/public/PublicDriverProfile";
+import PublicChampions from "./pages/public/PublicChampions";
+import SeasonsPage from "./pages/admin/SeasonsPage";
 import PublicConstructors from "./pages/public/PublicConstructors";
 import PublicCalendar from "./pages/public/PublicCalendar";
 import PublicPremium from "./pages/public/PublicPremium.tsx";
@@ -44,6 +46,7 @@ const App = () => (
             <Route path="drivers" element={<DriversPage />} />
             <Route path="races" element={<RacesPage />} />
             <Route path="results" element={<ResultsPage />} />
+            <Route path="seasons" element={<SeasonsPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
 
@@ -53,6 +56,7 @@ const App = () => (
             <Route path="drivers/:driverId" element={<PublicDriverProfile />} />
             <Route path="constructors" element={<PublicConstructors />} />
             <Route path="calendar" element={<PublicCalendar />} />
+            <Route path="campeones" element={<PublicChampions />} />
             <Route path="premium" element={<PublicPremium />} />
           </Route>
 

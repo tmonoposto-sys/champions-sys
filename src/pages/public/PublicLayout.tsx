@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback, createContext, useContext, ReactNode } from "react";
-import { useParams, Outlet, Navigate, Link, useLocation } from "react-router-dom";
-import { getChampionship, listTeams, listDrivers, listRaces, listResults, listCustomCircuits, Team, Driver, Race, RaceResult, CustomCircuit } from "@/services/api";
+import { useParams, Outlet, Navigate, Link, useLocation, useSearchParams } from "react-router-dom";
+import { getChampionship, listTeams, listDrivers, listRaces, listResults, listCustomCircuits, listSeasons, SeasonSummary, Team, Driver, Race, RaceResult, CustomCircuit } from "@/services/api";
 import { getCircuitById } from "@/data/circuits";
-import { Loader2, Flag, Users, Car, Calendar, Sparkles } from "lucide-react";
+import { Loader2, Flag, Users, Car, Calendar, Sparkles, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface ChampionshipContextType {
@@ -31,6 +31,9 @@ export const usePublicChampionship = () => {
 const PublicLayout: React.FC = () => {
   const { code } = useParams<{ code: string }>();
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const seasonParam = searchParams.get("season") || undefined;
+  const [seasons, setSeasons] = useState<SeasonSummary[]>([]);
   const [championship, setChampionship] = useState<{ code: string; name: string } | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [drivers, setDrivers] = useState<Driver[]>([]);
@@ -55,11 +58,14 @@ const PublicLayout: React.FC = () => {
 
       setChampionship(champResult.data);
 
+      const seasonsResult = await listSeasons(code);
+      if (seasonsResult.data) setSeasons(seasonsResult.data);
+
       const [teamsResult, driversResult, racesResult, resultsResult, circuitsResult] = await Promise.all([
-        listTeams(code),
-        listDrivers(code),
-        listRaces(code),
-        listResults(code),
+        listTeams(code, seasonParam),
+        listDrivers(code, seasonParam),
+        listRaces(code, seasonParam),
+        listResults(code, seasonParam),
         listCustomCircuits(code),
       ]);
 
@@ -73,7 +79,16 @@ const PublicLayout: React.FC = () => {
     };
 
     loadData();
-  }, [code]);
+  }, [code, seasonParam]);
+
+  // Temporada que se muestra: la de la URL o, por defecto, la que está en curso.
+  const shownSeasonId = seasonParam ?? seasons.find((s) => s.status === "active")?.id ?? seasons[0]?.id ?? "";
+
+  const changeSeason = (seasonId: string) => {
+    const next = new URLSearchParams(searchParams);
+    next.set("season", seasonId);
+    setSearchParams(next);
+  };
 
   const getTeamById = (id: string) => teams.find((t) => t?._id === id);
   const getDriverById = (id: string) => drivers.find((d) => d?._id === id);
@@ -110,6 +125,7 @@ const PublicLayout: React.FC = () => {
     { path: `/${code}/drivers`, label: "Pilotos", icon: Users },
     { path: `/${code}/constructors`, label: "Constructores", icon: Car },
     { path: `/${code}/calendar`, label: "Calendario", icon: Calendar },
+    { path: `/${code}/campeones`, label: "Campeones", icon: Trophy },
     { path: `/${code}/premium`, label: "Premium", icon: Sparkles },
   ];
 
@@ -128,6 +144,20 @@ const PublicLayout: React.FC = () => {
               <Flag className="h-5 w-5 sm:h-6 sm:w-6 text-primary flex-shrink-0" />
               <span className="font-bold text-base sm:text-lg md:text-xl truncate">{championship?.name}</span>
             </Link>
+            {seasons.length > 0 && (
+              <select
+                aria-label="Temporada"
+                value={shownSeasonId}
+                onChange={(e) => changeSeason(e.target.value)}
+                className="mx-2 h-8 rounded-md border bg-background px-2 text-xs sm:text-sm"
+              >
+                {seasons.map((season) => (
+                  <option key={season.id} value={season.id}>
+                    {season.name}{season.status === "active" ? " · en curso" : ""}
+                  </option>
+                ))}
+              </select>
+            )}
             <nav className="hidden md:flex items-center gap-1">
               {navItems.map((item) => (
                 <Link

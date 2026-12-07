@@ -140,6 +140,64 @@ export const pointsByTeam = (driverId, races, results, drivers = []) => {
   return [...groups.values()];
 };
 
+// Clasificación final de una temporada. Desempate: puntos, victorias, segundos y terceros puestos.
+const compareTiebreak = (a, b) =>
+  b.points - a.points || b.wins - a.wins || b.second - a.second || b.third - a.third;
+
+export const buildStandings = (teams = [], drivers = [], races = [], results = []) => {
+  const driverById = new Map(drivers.map((driver) => [driver._id, driver]));
+  const teamById = new Map(teams.map((team) => [team._id, team]));
+  const driverRows = new Map();
+  const teamRows = new Map();
+
+  for (const driver of drivers) {
+    if (driver.estado === 'Expiloto') continue;
+    driverRows.set(driver._id, { driverId: driver._id, personId: driver.personId ?? driver._id, name: driver.name, number: driver.number, teamId: driver.teamId, points: 0, wins: 0, second: 0, third: 0 });
+  }
+  for (const team of teams) {
+    teamRows.set(team._id, { teamId: team._id, name: team.name, driverNames: [], points: 0, wins: 0, second: 0, third: 0 });
+  }
+
+  const raceById = new Map(races.map((race) => [race._id, race]));
+  for (const result of results) {
+    const race = raceById.get(result.raceId);
+    if (!race || !isRaceCompleted(result)) continue;
+    for (const entry of scoreRace(race, result, drivers)) {
+      const row = driverRows.get(entry.driverId);
+      if (row) {
+        row.points += entry.points;
+        if (entry.classifiedPosition === 1) row.wins += 1;
+        if (entry.classifiedPosition === 2) row.second += 1;
+        if (entry.classifiedPosition === 3) row.third += 1;
+      }
+      if (entry.teamId && teamRows.has(entry.teamId)) {
+        const team = teamRows.get(entry.teamId);
+        team.points += entry.points;
+        if (entry.classifiedPosition === 1) team.wins += 1;
+        if (entry.classifiedPosition === 2) team.second += 1;
+        if (entry.classifiedPosition === 3) team.third += 1;
+      }
+    }
+  }
+
+  for (const row of driverRows.values()) {
+    const team = teamById.get(row.teamId);
+    row.teamName = team?.name ?? 'Sin equipo';
+  }
+  for (const driver of driverById.values()) {
+    const team = teamRows.get(driver.teamId);
+    if (team && driver.estado !== 'Expiloto') team.driverNames.push(driver.name);
+  }
+
+  const driversSorted = [...driverRows.values()].sort(compareTiebreak);
+  const constructorsSorted = [...teamRows.values()].sort(compareTiebreak);
+  return { drivers: driversSorted, constructors: constructorsSorted };
+};
+
+// Dos o más primeros con todo igual: no hay campeón automático.
+export const isTiedForFirst = (sortedRows) =>
+  sortedRows.length > 1 && compareTiebreak(sortedRows[0], sortedRows[1]) === 0;
+
 export const getRemainingRaces = (races, results) => {
   const completedIds = new Set(
     results.filter((result) => isRaceCompleted(result)).map((result) => result.raceId)

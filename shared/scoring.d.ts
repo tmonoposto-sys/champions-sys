@@ -61,6 +61,9 @@ export function scoreRace(race: RaceLike, result: ResultLike | null | undefined,
 export function getRemainingRaces<R extends RaceLike>(races: R[], results: ResultLike[]): R[];
 export function mergeTeamSnapshot(existing: Record<string, string> | null | undefined, participantIds: string[], drivers?: DriverLike[]): Record<string, string>;
 export interface TeamPointsGroup { teamId: string; rounds: number[]; points: number }
+export interface StandingRow { points: number; wins: number; second: number; third: number; [key: string]: unknown }
+export function buildStandings(teams?: any[], drivers?: any[], races?: any[], results?: ResultLike[]): { drivers: StandingRow[]; constructors: StandingRow[] };
+export function isTiedForFirst(sortedRows: StandingRow[]): boolean;
 export function pointsByTeam(driverId: string, races: Array<RaceLike & { order: number }>, results: ResultLike[], drivers?: DriverLike[]): TeamPointsGroup[];
 export function maxDriverPoints(race: RaceLike): number;
 export function maxTeamPoints(race: RaceLike): number;

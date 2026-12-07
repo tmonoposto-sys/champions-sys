@@ -3,6 +3,8 @@ const API_URL = import.meta.env.VITE_API_URL || '/api';
 interface ApiResponse<T = unknown> {
   data?: T;
   error?: string;
+  // Cuerpo completo de un error (por ejemplo, los ids empatados al cerrar una temporada)
+  details?: unknown;
 }
 
 async function callApi<T>(collection: string, action: string, body: Record<string, unknown> = {}): Promise<ApiResponse<T>> {
@@ -18,7 +20,7 @@ async function callApi<T>(collection: string, action: string, body: Record<strin
     const data = await response.json();
 
     if (!response.ok) {
-      return { error: data.error || "Error en la solicitud" };
+      return { error: data.error || "Error en la solicitud", details: data };
     }
 
     return { data };
@@ -49,8 +51,9 @@ export const resetChampionshipData = (code: string, username: string, target: "r
   callApi<{ success: boolean; deleted: Record<string, number> }>("championships", "resetData", { code, username, target });
 
 // Teams
-export const listTeams = (code: string) =>
-  callApi<Team[]>("teams", "list", { code });
+// Sin seasonId el servidor usa la temporada en curso; con él, una temporada anterior.
+export const listTeams = (code: string, seasonId?: string) =>
+  callApi<Team[]>("teams", "list", { code, seasonId });
 
 export const createTeam = (code: string, name: string, color: string) =>
   callApi("teams", "create", { code, name, color });
@@ -62,8 +65,8 @@ export const deleteTeam = (id: string) =>
   callApi("teams", "delete", { id });
 
 // Drivers
-export const listDrivers = (code: string) =>
-  callApi<Driver[]>("drivers", "list", { code });
+export const listDrivers = (code: string, seasonId?: string) =>
+  callApi<Driver[]>("drivers", "list", { code, seasonId });
 
 export const createDriver = (code: string, name: string, teamId: string, number: number, estado: string) =>
   callApi("drivers", "create", { code, name, teamId, number, estado });
@@ -75,8 +78,8 @@ export const deleteDriver = (id: string) =>
   callApi("drivers", "delete", { id });
 
 // Races
-export const listRaces = (code: string) =>
-  callApi<Race[]>("races", "list", { code });
+export const listRaces = (code: string, seasonId?: string) =>
+  callApi<Race[]>("races", "list", { code, seasonId });
 
 export const createRace = (code: string, circuitId: string, order: number, isSprint: boolean, isRain: boolean, isDoublePoints = false) =>
   callApi("races", "create", { code, circuitId, order, isSprint, isRain, isDoublePoints });
@@ -88,8 +91,36 @@ export const deleteRace = (id: string) =>
   callApi("races", "delete", { id });
 
 // Results
-export const listResults = (code: string) =>
-  callApi<RaceResult[]>("results", "list", { code });
+export const listResults = (code: string, seasonId?: string) =>
+  callApi<RaceResult[]>("results", "list", { code, seasonId });
+
+// Temporadas
+export interface SeasonSummary {
+  id: string;
+  number: number;
+  name: string;
+  status: "active" | "closed";
+  registrationOpen: boolean;
+  champion: { driverId: string; personId: string; name: string; number: number; teamName: string; points: number; wins: number } | null;
+  constructorChampion: { teamId: string; name: string; points: number; wins: number } | null;
+  closedAt: string | null;
+}
+
+export const listSeasons = (code: string) =>
+  callApi<SeasonSummary[]>("seasons", "list", { code });
+
+export const closeSeason = (code: string, username: string, championDriverId?: string) =>
+  callApi<{ success: boolean; champion: SeasonSummary["champion"]; constructorChampion: SeasonSummary["constructorChampion"] }>(
+    "seasons", "close", { code, username, championDriverId }
+  );
+
+export const reopenSeason = (code: string, username: string, seasonId: string) =>
+  callApi<{ success: boolean }>("seasons", "reopen", { code, username, seasonId });
+
+export const createSeason = (code: string, username: string, teamIds: string[], driverIds: string[], championUsesNumberOne: boolean) =>
+  callApi<{ success: boolean; id: string; number: number }>("seasons", "create", {
+    code, username, teamIds, driverIds, championUsesNumberOne,
+  });
 
 export const getRaceResult = (code: string, raceId: string) =>
   callApi<RaceResult>("results", "get", { code, raceId });
