@@ -1,6 +1,7 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
 import { mergeTeamSnapshot } from '../../../shared/scoring.js';
+import { parseSector, lapFromSectors } from '../../../shared/sectors.js';
 import { resolveSeason, assertWritable, seasonIdOf, seasonOfDocument, handleError } from '../lib/seasons.js';
 
 // Escudería de cada piloto en esta carrera. Los _id de la base son ObjectId; la lógica compartida usa texto.
@@ -88,7 +89,14 @@ export const saveQualifyingResult = async (req, res) => {
     }
     assertWritable(await seasonOfDocument(db, race));
 
-    const teamByDriver = await buildTeamSnapshot(db, championshipCode, raceId, qualifying.map((q) => q.driverId));
+    // Sectores: formato 00.000. Con los tres, la vuelta se calcula aquí y no se acepta otra.
+    const badSector = qualifying.some((q) => ['s1', 's2', 's3'].some((key) => q[key] && parseSector(q[key]) === null));
+    if (badSector) {
+      return res.status(400).json({ error: 'Los sectores van en formato 00.000 (ej. 28.412)', field: 'sectors' });
+    }
+    const withLaps = qualifying.map((q) => (q.s1 && q.s2 && q.s3 ? { ...q, time: lapFromSectors(q.s1, q.s2, q.s3) } : q));
+
+    const teamByDriver = await buildTeamSnapshot(db, championshipCode, raceId, withLaps.map((q) => q.driverId));
     await db.collection('results').updateOne(
       { championshipCode, raceId },
       {
@@ -96,7 +104,7 @@ export const saveQualifyingResult = async (req, res) => {
           championshipCode,
           seasonId: race.seasonId,
           raceId,
-          qualifying,
+          qualifying: withLaps,
           teamByDriver,
           updatedAt: new Date()
         }

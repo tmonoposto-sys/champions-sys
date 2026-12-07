@@ -15,6 +15,8 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { getOrderedQualifyingEntries, getOrderedRaceDriverIds } from "@/utils/raceOrder";
+import { cn } from "@/lib/utils";
+import { lapFromSectors, parseSector, sessionBests } from "@shared/sectors.js";
 
 const QUALIFYING_TIME_REGEX = /^[0-9]:[0-5]\d\.\d{3}$/;
 type QualyUiStatus = "OK" | "PEN" | "DSQ";
@@ -163,6 +165,29 @@ const ResultsPage: React.FC = () => {
     );
   };
 
+  // Sector en formato 00.000: se escriben solo dígitos y se pone el punto solo.
+  const formatSectorInput = (raw: string) => {
+    const digits = raw.replace(/\D/g, "").slice(0, 5);
+    return digits.length <= 3 ? digits : `${digits.slice(0, -3)}.${digits.slice(-3)}`;
+  };
+
+  // Al completar los tres sectores, la vuelta se calcula sola.
+  const updateQualifyingSector = (driverId: string, key: "s1" | "s2" | "s3", raw: string) => {
+    const value = formatSectorInput(raw);
+    setQualifying((prev) => {
+      const existing = prev.find((q) => q.driverId === driverId);
+      const next: QualifyingEntry = {
+        ...(existing ?? { driverId, time: "", penaltySeconds: 0, status: "OK" as const }),
+        [key]: value,
+      };
+      const lap = next.s1 && next.s2 && next.s3 ? lapFromSectors(next.s1, next.s2, next.s3) : null;
+      if (lap) next.time = lap;
+      return existing
+        ? prev.map((q) => (q.driverId === driverId ? next : q))
+        : [...prev, next];
+    });
+  };
+
   const updateRacePosition = (position: number, driverId: string) => {
     setRaceResults((prev) => {
       const next = [...prev];
@@ -247,15 +272,20 @@ const ResultsPage: React.FC = () => {
 
   const handleSaveQualifying = async () => {
     if (!championship || !selectedRace) return;
-    const invalid = qualifying.some((q, index) => {
+    const partialSectors = qualifying.some((q) => {
+      const filled = [q.s1, q.s2, q.s3].filter(Boolean).length;
+      return filled > 0 && filled < 3;
+    });
+    if (partialSectors) {
+      toast({ title: "Error", description: "Completa los tres sectores o déjalos vacíos", variant: "destructive" });
+      return;
+    }
+
+    const invalid = qualifying.some((q) => {
       const status = q.status || "OK";
       if (status === "DSQ") return false;
-      if (!q.time || q.time == "") {
-        qualifying.splice(index, 1);
-        return false;
-      }
-      if (!QUALIFYING_TIME_REGEX.test(q.time)) return true;
-      return false;
+      if (!q.time) return false;
+      return !QUALIFYING_TIME_REGEX.test(q.time);
     });
     
     if (invalid) {
@@ -266,12 +296,18 @@ const ResultsPage: React.FC = () => {
     const validTimes = qualifying.filter((q) => (q.status || "OK") === "OK" && q.time && QUALIFYING_TIME_REGEX.test(q.time));
     const dsqAndNoTime = qualifying.filter((q) => (q.status || "OK") === "DSQ");
     const sortedQualifying = getOrderedQualifyingEntries(validTimes)
-      .map((entry) => ({
-        driverId: entry.driverId,
-        time: validTimes.find((v) => v.driverId === entry.driverId)?.time || "",
-        penaltySeconds: entry.penaltySeconds,
-        status: entry.status
-      }))
+      .map((entry) => {
+        const source = validTimes.find((v) => v.driverId === entry.driverId);
+        return {
+          driverId: entry.driverId,
+          time: source?.time || "",
+          penaltySeconds: entry.penaltySeconds,
+          status: entry.status,
+          s1: source?.s1 || undefined,
+          s2: source?.s2 || undefined,
+          s3: source?.s3 || undefined,
+        };
+      })
       .concat(dsqAndNoTime.map((entry) => ({
         driverId: entry.driverId,
         time: entry.time || "",
@@ -362,6 +398,12 @@ const ResultsPage: React.FC = () => {
     }),
   [drivers, getTeamForDriver]);
 
+  // Mejor sector de la sesión: se marca en morado en la tabla de clasificación
+  const bestSectors = useMemo(
+    () => sessionBests(qualifying.map((q) => ({ s1: q.s1, s2: q.s2, s3: q.s3, status: q.status }))),
+    [qualifying]
+  );
+
   const titularDrivers = useMemo(
     () => drivers.filter((driver) => driver.estado === "Titular"),
     [drivers]
@@ -446,6 +488,7 @@ const ResultsPage: React.FC = () => {
                           value={entry?.time || ""}
                           className="w-28 text-center flex-shrink-0"
                           inputMode="numeric"
+                          readOnly={Boolean(entry?.s1 && entry?.s2 && entry?.s3)}
                           onChange={(e) => updateQualifyingTime(driver._id, e.target.value)}
                         />
                         <Button
@@ -457,6 +500,21 @@ const ResultsPage: React.FC = () => {
                         >
                           {uiStatus}
                         </Button>
+                        {(["s1", "s2", "s3"] as const).map((key) => {
+                          const value = entry?.[key] || "";
+                          const isBest = bestSectors[key] !== null && parseSector(value) === bestSectors[key];
+                          return (
+                            <Input
+                              key={key}
+                              placeholder={key.toUpperCase()}
+                              value={value}
+                              inputMode="numeric"
+                              aria-label={`Sector ${key.toUpperCase()}`}
+                              className={cn("h-8 w-20 text-center text-xs flex-shrink-0", isBest && "border-sector-best text-sector-best")}
+                              onChange={(e) => updateQualifyingSector(driver._id, key, e.target.value)}
+                            />
+                          );
+                        })}
                         {uiStatus === "PEN" && (
                           <Input
                             placeholder="+seg"

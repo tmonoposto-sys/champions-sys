@@ -218,6 +218,10 @@ export interface QualifyingEntry {
   time: string;
   penaltySeconds?: number;
   status?: "OK" | "DSQ";
+  // Sectores de la vuelta de clasificación en formato 00.000; si están los tres, time se calcula
+  s1?: string;
+  s2?: string;
+  s3?: string;
 }
 
 export interface RaceEntry {
