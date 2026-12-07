@@ -1,12 +1,5 @@
 import { MongoClient } from 'mongodb';
 
-const MONGODB_URI = process.env.MONGODB_URI;
-const DATABASE_NAME = 'f1championship';
-
-if (!MONGODB_URI) {
-  throw new Error('MONGODB_URI no está configurada en las variables de entorno');
-}
-
 let client = null;
 let db = null;
 
@@ -15,6 +8,13 @@ export async function connectDB() {
     if (db) {
       console.log('✅ Ya existe una conexión a MongoDB');
       return db;
+    }
+
+    // Se leen aquí (no al importar) para que las pruebas puedan fijar la URI antes de conectar.
+    const MONGODB_URI = process.env.MONGODB_URI;
+    const DATABASE_NAME = process.env.MONGODB_DB || 'f1championship';
+    if (!MONGODB_URI) {
+      throw new Error('MONGODB_URI no está configurada en las variables de entorno');
     }
 
     console.log('🔄 Conectando a MongoDB Atlas...');

@@ -12,7 +12,7 @@ RUN npm run build
 # ---------- Backend ----------
 WORKDIR /app/backend
 
-RUN npm install
+RUN npm install --omit=dev
 
 ENV NODE_ENV=production
 
