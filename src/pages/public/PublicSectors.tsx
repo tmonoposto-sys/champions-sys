@@ -22,14 +22,15 @@ const PublicSectors: React.FC = () => {
     [races, results]
   );
 
-  const raceId = searchParams.get("race") ?? raceOptions[raceOptions.length - 1]?._id ?? "";
+  // "||" y no "??": un parámetro vacío (?race=) cuenta como ausente
+  const raceId = searchParams.get("race") || raceOptions[raceOptions.length - 1]?._id || "";
   const withSectors = useMemo(
     () => (results.find((r) => r.raceId === raceId)?.qualifying ?? []).filter((q) => q.s1 && q.s2 && q.s3),
     [results, raceId]
   );
 
-  const idA = searchParams.get("a") ?? withSectors[0]?.driverId ?? "";
-  const idB = searchParams.get("b") ?? withSectors[1]?.driverId ?? withSectors[0]?.driverId ?? "";
+  const idA = searchParams.get("a") || withSectors[0]?.driverId || "";
+  const idB = searchParams.get("b") || withSectors[1]?.driverId || withSectors[0]?.driverId || "";
   const entryA = withSectors.find((q) => q.driverId === idA);
   const entryB = withSectors.find((q) => q.driverId === idB);
   const comparison = entryA && entryB ? compareSectors(entryA, entryB) : [];
