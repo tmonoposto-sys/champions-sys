@@ -21,6 +21,7 @@ import PublicHome from "./pages/public/PublicHome";
 import PublicDrivers from "./pages/public/PublicDrivers";
 import PublicDriverProfile from "./pages/public/PublicDriverProfile";
 import PublicChampions from "./pages/public/PublicChampions";
+import RegistrationPage from "./pages/public/RegistrationPage";
 import SeasonsPage from "./pages/admin/SeasonsPage";
 import PublicConstructors from "./pages/public/PublicConstructors";
 import PublicCalendar from "./pages/public/PublicCalendar";
@@ -49,6 +50,8 @@ const App = () => (
             <Route path="seasons" element={<SeasonsPage />} />
             <Route path="settings" element={<SettingsPage />} />
           </Route>
+
+          <Route path="/:code/inscripcion" element={<RegistrationPage />} />
 
           <Route path="/:code" element={<PublicLayout />}>
             <Route index element={<PublicHome />} />

@@ -1,6 +1,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkNumber, plateTextColor, normalizePlateColor } from './registration.js';
+import { checkNumber, plateTextColor, normalizePlateColor, validateStep } from './registration.js';
+
+const info = { taken: [{ number: 7, name: 'J. Rojas' }], championName: null, seasonName: 'Temporada 1' };
+
+test('nombre vacío no avanza', () => {
+  assert.equal(validateStep('name', { name: '  ' }, info), 'Escribe tu nombre.');
+});
+
+test('sin escudería no avanza', () => {
+  assert.equal(validateStep('team', { teamId: '' }, info), 'Elige una escudería.');
+});
+
+test('número ocupado devuelve el mensaje del número', () => {
+  assert.equal(validateStep('number', { number: 7 }, info), 'El número 7 ya lo usa J. Rojas. Elige otro.');
+});
+
+test('color inválido no avanza', () => {
+  assert.equal(validateStep('color', { color: 'azul' }, info), 'Elige un color para tu placa.');
+});
 
 const ctx = { taken: [{ number: 7, name: 'J. Rojas' }], championName: null, seasonName: 'Temporada 1', allowOne: false };
 

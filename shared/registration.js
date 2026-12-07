@@ -42,6 +42,37 @@ export function plateTextColor(hex) {
   return luminance > 0.179 ? '#121212' : '#FFFFFF';
 }
 
+export const STEPS = ['name', 'team', 'number', 'color'];
+export const MAX_NAME_LENGTH = 40;
+
+// Valida un paso del formulario. Devuelve el mensaje de error o null si se puede avanzar.
+export function validateStep(step, form, info) {
+  if (step === 'name') {
+    const name = String(form.name || '').trim();
+    if (!name) return 'Escribe tu nombre.';
+    if (name.length > MAX_NAME_LENGTH) return `El nombre no puede pasar de ${MAX_NAME_LENGTH} caracteres.`;
+    const repeated = (info.taken || []).some((entry) => entry.name.trim().toLowerCase() === name.toLowerCase());
+    if (repeated) return 'Ya hay un piloto con ese nombre en esta temporada.';
+    return null;
+  }
+  if (step === 'team') {
+    return form.teamId ? null : 'Elige una escudería.';
+  }
+  if (step === 'number') {
+    const check = checkNumber(Number(form.number), {
+      taken: info.taken || [],
+      championName: info.championName ?? null,
+      seasonName: info.seasonName || 'temporada',
+      allowOne: false,
+    });
+    return check.ok ? null : check.message;
+  }
+  if (step === 'color') {
+    return normalizePlateColor(form.color) ? null : 'Elige un color para tu placa.';
+  }
+  return null;
+}
+
 // Color válido de dorsal (#RRGGBB) o null.
 export function normalizePlateColor(value) {
   if (typeof value !== 'string') return null;
