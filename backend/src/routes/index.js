@@ -38,6 +38,7 @@ router.post('/results/list', resultsController.listResults);
 router.post('/results/get', resultsController.getRaceResult);
 router.post('/results/saveQualifying', resultsController.saveQualifyingResult);
 router.post('/results/saveRace', resultsController.saveRaceResult);
+router.post('/results/setTeams', resultsController.setResultTeams);
 
 // Circuits routes
 router.post('/circuits/list', circuitsController.listCircuits);

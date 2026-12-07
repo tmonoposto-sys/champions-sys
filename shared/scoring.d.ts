@@ -59,5 +59,8 @@ export function racePointsTable(race?: RaceLike | null): number[];
 export function doublePointsMultiplier(race?: RaceLike | null): 1 | 2;
 export function scoreRace(race: RaceLike, result: ResultLike | null | undefined, drivers?: DriverLike[]): ScoredEntry[];
 export function getRemainingRaces<R extends RaceLike>(races: R[], results: ResultLike[]): R[];
+export function mergeTeamSnapshot(existing: Record<string, string> | null | undefined, participantIds: string[], drivers?: DriverLike[]): Record<string, string>;
+export interface TeamPointsGroup { teamId: string; rounds: number[]; points: number }
+export function pointsByTeam(driverId: string, races: Array<RaceLike & { order: number }>, results: ResultLike[], drivers?: DriverLike[]): TeamPointsGroup[];
 export function maxDriverPoints(race: RaceLike): number;
 export function maxTeamPoints(race: RaceLike): number;

@@ -14,7 +14,7 @@ import {
   Driver,
   Team,
 } from "@/services/api";
-import { Plus, Pencil, Trash2, Loader2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Loader2, ArrowLeftRight } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -51,6 +51,9 @@ const DriversPage: React.FC = () => {
     estado: "Titular",
   });
   const [saving, setSaving] = useState(false);
+  const [transferDriver, setTransferDriver] = useState<Driver | null>(null);
+  const [transferTeamId, setTransferTeamId] = useState("");
+  const [transferring, setTransferring] = useState(false);
 
   const loadData = async () => {
     if (!championship) return;
@@ -133,6 +136,42 @@ const DriversPage: React.FC = () => {
     loadData();
   };
 
+  // Cambiar de escudería: los resultados ya guardados conservan la escudería de su carrera.
+  const openTransferDialog = (driver: Driver) => {
+    setTransferDriver(driver);
+    setTransferTeamId("");
+  };
+
+  const handleTransfer = async () => {
+    if (!transferDriver || !transferTeamId) {
+      toast({ title: "Error", description: "Selecciona la nueva escudería", variant: "destructive" });
+      return;
+    }
+    if (transferTeamId === transferDriver.teamId) {
+      toast({ title: "Error", description: "Elige una escudería distinta a la actual", variant: "destructive" });
+      return;
+    }
+
+    setTransferring(true);
+    const result = await updateDriver(
+      transferDriver._id,
+      transferDriver.name,
+      transferTeamId,
+      transferDriver.number,
+      transferDriver.estado
+    );
+    setTransferring(false);
+
+    if (result.error) {
+      toast({ title: "Error", description: result.error, variant: "destructive" });
+      return;
+    }
+
+    toast({ title: "Éxito", description: `${transferDriver.name} cambió de escudería` });
+    setTransferDriver(null);
+    loadData();
+  };
+
   const handleDelete = async () => {
     if (!deletingDriver) return;
 
@@ -204,6 +243,9 @@ const DriversPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={() => openTransferDialog(driver)} title="Cambiar de escudería">
+                    <ArrowLeftRight className="h-4 w-4" />
+                  </Button>
                   <Button variant="outline" size="sm" onClick={() => openEditDialog(driver)}>
                     <Pencil className="h-4 w-4" />
                   </Button>
@@ -279,6 +321,43 @@ const DriversPage: React.FC = () => {
             <Button variant="outline" onClick={() => setDialogOpen(false)}>Cancelar</Button>
             <Button onClick={handleSubmit} disabled={saving}>
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Guardar"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Cambiar de escudería */}
+      <Dialog open={transferDriver !== null} onOpenChange={(open) => !open && setTransferDriver(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cambiar de escudería</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Escudería actual</Label>
+              <div className="rounded-md border px-3 py-2 text-sm">{getTeamName(transferDriver?.teamId || "")}</div>
+            </div>
+            <div className="space-y-2">
+              <Label>Nueva escudería</Label>
+              <SearchableSelect
+                value={transferTeamId}
+                onValueChange={setTransferTeamId}
+                placeholder="Seleccionar escudería destino"
+                searchPlaceholder="Buscar escudería..."
+                options={teams
+                  .filter((team) => team._id !== transferDriver?.teamId)
+                  .map((team) => ({ value: team._id, label: team.name }))}
+              />
+            </div>
+            <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+              Los puntos ya conseguidos se quedan en {getTeamName(transferDriver?.teamId || "")}. {transferDriver?.name} conserva
+              todos sus puntos. El cambio aplica a las carreras que se carguen después.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setTransferDriver(null)}>Cancelar</Button>
+            <Button onClick={handleTransfer} disabled={transferring}>
+              {transferring ? <Loader2 className="h-4 w-4 animate-spin" /> : "Cambiar de escudería"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
   listRaces, listDrivers, listTeams, listResults, listCustomCircuits,
-  getRaceResult, saveQualifyingResult, saveRaceResult,
+  getRaceResult, saveQualifyingResult, saveRaceResult, setResultTeams,
   Race, Driver, Team, QualifyingEntry, RaceResult, CustomCircuit, RaceEntry,
 } from "@/services/api";
 import { getCircuitById as getBuiltinCircuit } from "@/data/circuits";
@@ -20,7 +20,7 @@ const QUALIFYING_TIME_REGEX = /^[0-9]:[0-5]\d\.\d{3}$/;
 type QualyUiStatus = "OK" | "PEN" | "DSQ";
 
 const ResultsPage: React.FC = () => {
-  const { championship } = useAuth();
+  const { championship, username } = useAuth();
   const { toast } = useToast();
 
   const [races, setRaces] = useState<Race[]>([]);
@@ -36,6 +36,7 @@ const ResultsPage: React.FC = () => {
   const [fastestLap, setFastestLap] = useState<string>("none");
   const [saving, setSaving] = useState(false);
   const [qualyUiStatusByDriver, setQualyUiStatusByDriver] = useState<Record<string, QualyUiStatus>>({});
+  const [raceTeamByDriver, setRaceTeamByDriver] = useState<Record<string, string>>({});
 
   const getCircuitInfo = useCallback((circuitId: string) => {
     const builtin = getBuiltinCircuit(circuitId);
@@ -117,11 +118,13 @@ const ResultsPage: React.FC = () => {
       });
       setRaceEntriesByDriver(byDriver);
       setFastestLap(result.data.fastestLap || "none");
+      setRaceTeamByDriver(result.data.teamByDriver || {});
     } else {
       setQualifying([]);
       setRaceResults([]);
       setRaceEntriesByDriver({});
       setFastestLap("none");
+      setRaceTeamByDriver({});
       const uiStatus: Record<string, QualyUiStatus> = {};
       drivers.forEach((driver) => {
         uiStatus[driver._id] = "OK";
@@ -283,6 +286,20 @@ const ResultsPage: React.FC = () => {
       toast({ title: "Error", description: result.error, variant: "destructive" });
     } else {
       toast({ title: "Éxito", description: "Clasificación guardada" });
+    }
+  };
+
+  // Corrige la escudería de cada piloto en esta carrera (no toca sus otras carreras)
+  const handleSaveTeams = async () => {
+    if (!championship || !username || !selectedRace) return;
+    setSaving(true);
+    const result = await setResultTeams(championship.code, username, selectedRace._id, raceTeamByDriver);
+    setSaving(false);
+
+    if (result.error) {
+      toast({ title: "Error", description: result.error, variant: "destructive" });
+    } else {
+      toast({ title: "Éxito", description: "Escuderías de la carrera guardadas" });
     }
   };
 
@@ -522,6 +539,34 @@ const ResultsPage: React.FC = () => {
                   <Save className="h-4 w-4 mr-2" />
                   Guardar Carrera
                 </Button>
+
+                <details className="rounded-md border p-3">
+                  <summary className="cursor-pointer text-sm font-semibold">Escuderías de esta carrera</summary>
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    Cada piloto corre con la escudería que tenía al guardar la carrera. Corrige aquí solo errores de esta carrera.
+                  </p>
+                  <div className="mt-3 space-y-2">
+                    {Array.from(new Set([...raceResults.filter(Boolean), ...Object.keys(raceEntriesByDriver)])).map((driverId) => {
+                      const driver = drivers.find((d) => d._id === driverId);
+                      return (
+                        <div key={driverId} className="flex items-center gap-2">
+                          <span className="w-10 text-center text-sm font-bold">{driver?.number ?? "-"}</span>
+                          <span className="min-w-0 flex-1 truncate text-sm">{driver?.name ?? driverId}</span>
+                          <select
+                            className="h-8 rounded-md border bg-background px-2 text-sm"
+                            value={raceTeamByDriver[driverId] || driver?.teamId || ""}
+                            onChange={(e) => setRaceTeamByDriver((prev) => ({ ...prev, [driverId]: e.target.value }))}
+                          >
+                            {teams.map((team) => (
+                              <option key={team._id} value={team._id}>{team.name}</option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    })}
+                    <Button size="sm" onClick={handleSaveTeams} disabled={saving}>Guardar escuderías</Button>
+                  </div>
+                </details>
               </TabsContent>
             </Tabs>
           </CardContent>

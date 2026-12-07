@@ -19,6 +19,7 @@ import SettingsPage from "./pages/admin/SettingsPage";
 import PublicLayout from "./pages/public/PublicLayout";
 import PublicHome from "./pages/public/PublicHome";
 import PublicDrivers from "./pages/public/PublicDrivers";
+import PublicDriverProfile from "./pages/public/PublicDriverProfile";
 import PublicConstructors from "./pages/public/PublicConstructors";
 import PublicCalendar from "./pages/public/PublicCalendar";
 import PublicPremium from "./pages/public/PublicPremium.tsx";
@@ -49,6 +50,7 @@ const App = () => (
           <Route path="/:code" element={<PublicLayout />}>
             <Route index element={<PublicHome />} />
             <Route path="drivers" element={<PublicDrivers />} />
+            <Route path="drivers/:driverId" element={<PublicDriverProfile />} />
             <Route path="constructors" element={<PublicConstructors />} />
             <Route path="calendar" element={<PublicCalendar />} />
             <Route path="premium" element={<PublicPremium />} />

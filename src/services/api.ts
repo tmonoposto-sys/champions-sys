@@ -105,6 +105,10 @@ export const saveRaceResult = (
   raceEntries?: RaceEntry[]
 ) => callApi("results", "saveRace", { code, raceId, race, fastestLap, raceEntries });
 
+// Corrige la escudería de pilotos en una carrera ya cargada (no afecta a sus otras carreras)
+export const setResultTeams = (code: string, username: string, raceId: string, teamByDriver: Record<string, string>) =>
+  callApi("results", "setTeams", { code, username, raceId, teamByDriver });
+
 // Circuits (custom per championship)
 export const listCustomCircuits = (code: string) =>
   callApi<CustomCircuit[]>("circuits", "list", { code });
@@ -175,4 +179,6 @@ export interface RaceResult {
   race: string[];
   raceEntries?: RaceEntry[];
   fastestLap?: string;
+  // Escudería de cada piloto en esta carrera (se congela al guardar el resultado)
+  teamByDriver?: Record<string, string>;
 }

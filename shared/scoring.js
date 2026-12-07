@@ -108,6 +108,38 @@ export const scoreRace = (race, result, drivers = []) => {
   });
 };
 
+// Guarda la escudería de cada piloto en esta carrera. Lo ya guardado no cambia; a quien falte le asigna la actual.
+export const mergeTeamSnapshot = (existing, participantIds, drivers = []) => {
+  const driverById = new Map(drivers.map((driver) => [driver._id, driver]));
+  const merged = { ...(existing || {}) };
+  for (const driverId of participantIds) {
+    if (merged[driverId]) continue;
+    const teamId = driverById.get(driverId)?.teamId;
+    if (teamId) merged[driverId] = teamId;
+  }
+  return merged;
+};
+
+// Puntos de un piloto agrupados por escudería: cada escudería conserva lo que sumó mientras el piloto corría para ella.
+export const pointsByTeam = (driverId, races, results, drivers = []) => {
+  const raceById = new Map(races.map((race) => [race._id, race]));
+  const completed = results
+    .filter((result) => isRaceCompleted(result) && raceById.has(result.raceId))
+    .map((result) => ({ result, race: raceById.get(result.raceId) }))
+    .sort((a, b) => (a.race.order ?? 0) - (b.race.order ?? 0));
+
+  const groups = new Map();
+  for (const { race, result } of completed) {
+    const entry = scoreRace(race, result, drivers).find((item) => item.driverId === driverId);
+    if (!entry || !entry.teamId) continue;
+    const group = groups.get(entry.teamId) ?? { teamId: entry.teamId, rounds: [], points: 0 };
+    group.rounds.push(race.order);
+    group.points += entry.points;
+    groups.set(entry.teamId, group);
+  }
+  return [...groups.values()];
+};
+
 export const getRemainingRaces = (races, results) => {
   const completedIds = new Set(
     results.filter((result) => isRaceCompleted(result)).map((result) => result.raceId)

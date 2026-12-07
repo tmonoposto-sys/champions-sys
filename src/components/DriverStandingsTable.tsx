@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Crown, Swords } from 'lucide-react';
+import { Link, useParams } from 'react-router-dom';
 import { DriverStanding, getCompetitiveMarker, PodiumTarget } from '@/utils/processData';
 
 interface Props {
@@ -35,6 +36,7 @@ const getPodiumColorClass = (target: PodiumTarget) => {
 };
 
 export const DriverStandingsTable = ({ standings, compact = false }: Props) => {
+  const { code = '' } = useParams<{ code: string }>();
   const displayStandings = compact ? standings.slice(0, 5) : standings;
 
   return (
@@ -87,7 +89,9 @@ export const DriverStandingsTable = ({ standings, compact = false }: Props) => {
                   <span className="text-lg font-bold text-muted-foreground w-6">{standing.driver.number}</span>
                   <div>
                     <div className="flex items-center gap-2">
-                      <p className="font-bold text-foreground">{standing.driver.name}</p>
+                      <Link to={`/${code}/drivers/${standing.driver.id}`} className="font-bold text-foreground hover:underline">
+                        {standing.driver.name}
+                      </Link>
                       {(() => {
                         const marker = getCompetitiveMarker(standing.competitiveStatus);
                         if (!marker) return null;

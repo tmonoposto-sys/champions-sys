@@ -249,7 +249,9 @@ export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInf
                 {orderedRaceEntries.map((raceEntry, index) => {
                   const driverId = raceEntry.driverId;
                   const driver = getDriverById(driverId);
-                  const team = driver ? getTeamById(driver.teamId) : undefined;
+                  // Escudería con la que corrió en ESTA carrera (snapshot), no la actual
+                  const teamIdInRace = result.teamByDriver?.[driverId] ?? driver?.teamId;
+                  const team = teamIdInRace ? getTeamById(teamIdInRace) : undefined;
                   const qualyPosition = qualyPositionByDriver.get(driverId);
                   const racePosition = index + 1;
                   const delta =

@@ -5,6 +5,8 @@ import {
   getRemainingRaces,
   maxDriverPoints,
   maxTeamPoints,
+  mergeTeamSnapshot,
+  pointsByTeam,
 } from './scoring.js';
 
 const race = { _id: 'r1', isSprint: false };
@@ -48,4 +50,23 @@ test('×2 aplica a posiciones y vuelta rápida', () => {
 
 test('×2 en sprint', () => {
   assert.equal(maxDriverPoints({ isSprint: true, isDoublePoints: true }), 18);
+});
+
+test('el snapshot de escuderías no cambia al transferir', () => {
+  assert.deepEqual(
+    mergeTeamSnapshot({ a: 'T1' }, ['a', 'b'], [{ _id: 'a', teamId: 'T9' }, { _id: 'b', teamId: 'T2' }]),
+    { a: 'T1', b: 'T2' }
+  );
+});
+
+test('la escudería conserva sus puntos y el piloto suma todo', () => {
+  const races = [{ _id: 'r1', order: 1 }, { _id: 'r2', order: 2 }];
+  const results = [
+    { raceId: 'r1', race: ['a'], teamByDriver: { a: 'T1' } },
+    { raceId: 'r2', race: ['a'], teamByDriver: { a: 'T2' } },
+  ];
+  assert.deepEqual(pointsByTeam('a', races, results, [{ _id: 'a', teamId: 'T2' }]), [
+    { teamId: 'T1', rounds: [1], points: 25 },
+    { teamId: 'T2', rounds: [2], points: 25 },
+  ]);
 });
