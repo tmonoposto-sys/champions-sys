@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Loader2, Lock, ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 import { NumberPlate } from "@/components/NumberPlate";
 import { getRegistrationInfo, submitRegistration, RegistrationInfo } from "@/services/api";
-import { STEPS, validateStep, checkNumber, MAX_NAME_LENGTH } from "@shared/registration.js";
+import { STEPS, validateStep, checkNumber, teamSlot, MAX_NAME_LENGTH, MAX_TITULARES, MAX_RESERVAS } from "@shared/registration.js";
 import { cn } from "@/lib/utils";
 
 const PLATE_COLORS = ["#E10600", "#1E41FF", "#00D2BE", "#FF8700", "#22C55E", "#A855F7", "#FACC15", "#F5F5F5", "#0EA5E9", "#EC4899"];
@@ -47,7 +47,7 @@ const RegistrationPage: React.FC = () => {
 
   if (!info.open) {
     return (
-      <div className="mx-auto max-w-md space-y-3 py-16 text-center">
+      <div className="mx-auto max-w-md space-y-3 px-3 py-16 text-center">
         <Lock className="mx-auto h-8 w-8 text-muted-foreground" />
         <h1 className="text-xl font-bold">Las inscripciones están cerradas</h1>
         <p className="text-sm text-muted-foreground">Pregunta al administrador de {info.championshipName}.</p>
@@ -56,6 +56,7 @@ const RegistrationPage: React.FC = () => {
   }
 
   const selectedTeam = info.teams.find((team) => team.id === form.teamId);
+  const selectedSlot = selectedTeam ? teamSlot(selectedTeam.titulares, selectedTeam.reservas) : null;
   const currentStep = STEPS[step];
   const numberValue = Number(form.number) || null;
 
@@ -100,6 +101,8 @@ const RegistrationPage: React.FC = () => {
       const index = STEPS.findIndex((s) => (s === "name" && field === "name") || (s === "team" && field === "team") || (s === "number" && field === "number") || (s === "color" && field === "color"));
       setStep(index >= 0 ? index : step);
       setError(res.error);
+      // Otro piloto pudo tomar el cupo o el número: se recargan los datos del formulario
+      getRegistrationInfo(code).then((fresh) => fresh.data && setInfo(fresh.data));
       return;
     }
 
@@ -113,7 +116,7 @@ const RegistrationPage: React.FC = () => {
 
   if (stage === "success" && result) {
     return (
-      <div className="mx-auto max-w-md space-y-6 py-8 text-center">
+      <div className="mx-auto max-w-md space-y-6 px-3 py-8 text-center">
         <div className="flex justify-center">
           <NumberPlate number={result.number} color={form.color} size="lg" />
         </div>
@@ -138,7 +141,7 @@ const RegistrationPage: React.FC = () => {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-5 pb-8">
+    <div className="mx-auto max-w-md space-y-5 px-3 pb-8">
       {/* Vista previa fija: la placa cambia en vivo en todos los pasos */}
       <div className="sticky top-0 z-10 -mx-3 flex items-center gap-4 border-b bg-background px-3 py-4">
         <NumberPlate
@@ -150,7 +153,10 @@ const RegistrationPage: React.FC = () => {
         <div className="min-w-0 flex-1">
           <p className="text-xs text-muted-foreground">{info.seasonName} · {info.championshipName}</p>
           <p className="truncate text-lg font-bold">{form.name.trim() || "Tu nombre"}</p>
-          <p className="truncate text-sm text-muted-foreground">{selectedTeam?.name ?? "Sin escudería"}</p>
+          <p className="truncate text-sm text-muted-foreground">
+            {selectedTeam?.name ?? "Sin escudería"}
+            {selectedSlot && <span className="font-semibold text-foreground"> · {selectedSlot}</span>}
+          </p>
           <p className="mt-1 text-xs text-muted-foreground">Paso {step + 1} de {STEPS.length}</p>
         </div>
       </div>
@@ -170,26 +176,46 @@ const RegistrationPage: React.FC = () => {
 
         {currentStep === "team" && (
           <div className="space-y-2">
+            {info.teams.every((team) => !teamSlot(team.titulares, team.reservas)) && (
+              <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+                Todas las escuderías están completas. Habla con el administrador.
+              </p>
+            )}
             {info.teams.map((team) => {
-              const full = team.titulares >= info.maxTitulares;
-              const selected = form.teamId === team.id;
+              const slot = teamSlot(team.titulares, team.reservas);
+              const selected = form.teamId === team.id && slot !== null;
               return (
                 <button
                   key={team.id}
                   type="button"
-                  onClick={() => setForm({ ...form, teamId: team.id })}
+                  disabled={!slot}
+                  aria-pressed={selected}
+                  onClick={() => {
+                    setForm({ ...form, teamId: team.id });
+                    setError(null);
+                  }}
                   className={cn(
                     "flex w-full items-center gap-3 rounded-md border p-3 text-left",
-                    selected ? "border-primary bg-primary/10" : "border-border"
+                    selected ? "border-primary bg-primary/10" : "border-border",
+                    !slot && "cursor-not-allowed opacity-50"
                   )}
                 >
-                  <span className="h-8 w-1.5 rounded-full" style={{ backgroundColor: team.color }} />
+                  <span className="h-8 w-1.5 flex-shrink-0 rounded-full" style={{ backgroundColor: team.color }} />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{team.name}</span>
                     <span className="block text-xs text-muted-foreground">
-                      {team.titulares} de {info.maxTitulares} titulares
-                      {full ? " · Completa: entrarás como reserva" : ""}
+                      Titulares {Math.min(team.titulares, MAX_TITULARES)}/{MAX_TITULARES} · Reserva {Math.min(team.reservas, MAX_RESERVAS)}/{MAX_RESERVAS}
                     </span>
+                  </span>
+                  <span
+                    className={cn(
+                      "flex-shrink-0 rounded px-2 py-1 text-xs font-bold",
+                      slot === "Titular" && "bg-primary-strong text-white",
+                      slot === "Reserva" && "border border-border text-foreground",
+                      !slot && "bg-muted text-muted-foreground"
+                    )}
+                  >
+                    {slot ? `Entras como ${slot}` : "Completa"}
                   </span>
                 </button>
               );

@@ -1,10 +1,9 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
 import { ensureFirstSeason, seasonIdOf, handleError } from '../lib/seasons.js';
-import { checkNumber, normalizePlateColor } from '../../../shared/registration.js';
+import { checkNumber, normalizePlateColor, teamSlot, MAX_TITULARES } from '../../../shared/registration.js';
 
 const MAX_NAME = 40;
-const MAX_TITULARES = 2;
 
 // Un envío a la vez por campeonato: evita que dos inscripciones simultáneas tomen el mismo número.
 // Vale para una sola instancia del servidor; con varias haría falta un índice único en la base.
@@ -17,6 +16,10 @@ function withLock(key, task) {
   }));
   return next;
 }
+
+// Cuántos pilotos de la escudería hay con ese estado.
+const countInTeam = (drivers, teamId, estado) =>
+  drivers.filter((driver) => driver.teamId === teamId && driver.estado === estado).length;
 
 async function activeSeasonWithData(db, championshipCode) {
   const season = await ensureFirstSeason(db, championshipCode);
@@ -61,7 +64,8 @@ export const registrationInfo = async (req, res) => {
         id: team._id.toString(),
         name: team.name,
         color: team.color,
-        titulares: drivers.filter((driver) => driver.teamId === team._id.toString() && driver.estado === 'Titular').length,
+        titulares: countInTeam(drivers, team._id.toString(), 'Titular'),
+        reservas: countInTeam(drivers, team._id.toString(), 'Reserva'),
       })),
       taken: drivers.map((driver) => ({ number: driver.number, name: driver.name })),
       championName,
@@ -107,6 +111,11 @@ export const submitRegistration = (req, res) => {
       if (!team) {
         return res.status(400).json({ error: 'Elige una escudería de la lista', field: 'team' });
       }
+      // Dos titulares y un reserva como máximo
+      const estado = teamSlot(countInTeam(drivers, teamId, 'Titular'), countInTeam(drivers, teamId, 'Reserva'));
+      if (!estado) {
+        return res.status(409).json({ error: 'Esa escudería ya está completa. Elige otra.', field: 'team' });
+      }
 
       const plateColor = normalizePlateColor(color);
       if (!plateColor) {
@@ -122,9 +131,6 @@ export const submitRegistration = (req, res) => {
       if (!numberCheck.ok) {
         return res.status(409).json({ error: numberCheck.message, field: 'number' });
       }
-
-      const titulares = drivers.filter((driver) => driver.teamId === teamId && driver.estado === 'Titular').length;
-      const estado = titulares < MAX_TITULARES ? 'Titular' : 'Reserva';
 
       const _id = new ObjectId();
       await db.collection('drivers').insertOne({

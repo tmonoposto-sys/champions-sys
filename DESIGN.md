@@ -262,7 +262,7 @@ Plano. La jerarquía sale del tono (`background` → `surface` → `surface-rais
 - El nombre tampoco se repite en la temporada.
 - Por el enlace público nunca se puede elegir el 1: lo asigna el admin al campeón.
 - El color es el color personal de su placa.
-- Si la escudería ya tiene 2 titulares, entra como Reserva.
+- Cada escudería admite 2 titulares y 1 reserva. El formulario dice si se entraría como Titular o como Reserva, y una escudería completa no se puede elegir.
 - El admin puede abrir o cerrar el registro.
 
 ### 4. Temporadas

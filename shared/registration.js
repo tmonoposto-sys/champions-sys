@@ -3,6 +3,15 @@
 export const MIN_NUMBER = 2;
 export const MAX_NUMBER = 99;
 export const CHAMPION_NUMBER = 1;
+export const MAX_TITULARES = 2;
+export const MAX_RESERVAS = 1;
+
+// Puesto que ocuparía un piloto nuevo en la escudería; null si ya está completa.
+export function teamSlot(titulares = 0, reservas = 0) {
+  if (titulares < MAX_TITULARES) return 'Titular';
+  if (reservas < MAX_RESERVAS) return 'Reserva';
+  return null;
+}
 
 // Devuelve { ok: true } o { ok: false, message }. El número 1 es del campeón de la temporada.
 export function checkNumber(number, { taken = [], championName = null, seasonName = 'temporada', allowOne = false } = {}) {
@@ -56,7 +65,10 @@ export function validateStep(step, form, info) {
     return null;
   }
   if (step === 'team') {
-    return form.teamId ? null : 'Elige una escudería.';
+    if (!form.teamId) return 'Elige una escudería.';
+    const team = (info.teams || []).find((item) => item.id === form.teamId);
+    if (team && !teamSlot(team.titulares, team.reservas)) return 'Esa escudería ya está completa. Elige otra.';
+    return null;
   }
   if (step === 'number') {
     const check = checkNumber(Number(form.number), {

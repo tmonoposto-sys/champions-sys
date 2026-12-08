@@ -1,6 +1,9 @@
 export const MIN_NUMBER: number;
 export const MAX_NUMBER: number;
 export const CHAMPION_NUMBER: number;
+export const MAX_TITULARES: number;
+export const MAX_RESERVAS: number;
+export function teamSlot(titulares?: number, reservas?: number): "Titular" | "Reserva" | null;
 
 export interface TakenNumber {
   number: number;
@@ -34,6 +37,7 @@ export interface RegistrationInfoLike {
   taken?: TakenNumber[];
   championName?: string | null;
   seasonName?: string;
+  teams?: Array<{ id: string; titulares: number; reservas: number }>;
 }
 
 export function validateStep(step: (typeof STEPS)[number], form: RegistrationForm, info: RegistrationInfoLike): string | null;

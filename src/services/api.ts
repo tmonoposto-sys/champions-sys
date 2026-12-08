@@ -122,7 +122,7 @@ export interface RegistrationInfo {
   championshipName: string;
   seasonName: string;
   open: boolean;
-  teams: Array<{ id: string; name: string; color: string; titulares: number }>;
+  teams: Array<{ id: string; name: string; color: string; titulares: number; reservas: number }>;
   taken: Array<{ number: number; name: string }>;
   championName: string | null;
   maxTitulares: number;
