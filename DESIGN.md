@@ -273,10 +273,7 @@ Plano. La jerarquía sale del tono (`background` → `surface` → `surface-rais
 - Los datos actuales pasan a ser la **Temporada 1**.
 - **Número 1:** reservado para el campeón de la última temporada cerrada. Puede usarlo o conservar su número; nadie más puede elegirlo. Como aún no hay temporadas cerradas, está bloqueado.
 
-### 5. Sectores de clasificación
+### 5. Tiempos de clasificación
 
-- Se cargan `S1`, `S2` y `S3` de la mejor vuelta de clasificación de cada piloto.
-- El tiempo de vuelta es la suma de los tres.
-- Morado: mejor sector de la sesión. Los demás muestran la diferencia con él.
-- Comparativo de dos pilotos: verde el más rápido en cada sector, amarillo el más lento.
-- **Vuelta ideal:** suma de los tres mejores sectores de la sesión.
+- Se registra solo el tiempo de vuelta de cada piloto.
+- Los tiempos por sector se quitaron el 2026-12-08: no siempre se ven en los videos. Las menciones a sectores de este documento ya no aplican.

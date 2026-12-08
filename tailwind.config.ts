@@ -28,9 +28,6 @@ export default {
   			},
   			'primary-strong': '#D60000',
   			champion: '#D4AF37',
-  			'sector-best': '#A855F7',
-  			'sector-faster': '#22C55E',
-  			'sector-slower': '#FACC15',
   			secondary: {
   				DEFAULT: 'hsl(var(--secondary))',
   				foreground: 'hsl(var(--secondary-foreground))'

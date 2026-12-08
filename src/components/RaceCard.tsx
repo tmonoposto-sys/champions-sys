@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Driver, Race, RaceResult, Team } from '@/services/api';
 import { F1_CIRCUITS } from '@/data/circuits';
 import { Switch } from '@/components/ui/switch';
-import { Link, useParams } from 'react-router-dom';
 import { getOrderedQualifyingEntries, getOrderedRaceEntries } from '@/utils/raceOrder';
 import { scoreRace } from '@shared/scoring.js';
 import { formatRaceDates } from '@shared/dates.js';
@@ -23,8 +22,6 @@ interface Props {
 export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInfo, drivers }: Props) => {
   const [expanded, setExpanded] = useState(false);
   const [gapMode, setGapMode] = useState<'leader' | 'interval'>('leader');
-  const { code = '' } = useParams<{ code: string }>();
-  const hasSectors = Boolean(result?.qualifying?.some((q) => q.s1 && q.s2 && q.s3));
   const hasResults = !!result?.qualifying?.length;
   const complete = hasResults && !!result?.race?.length;
 
@@ -347,14 +344,6 @@ export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInf
               </div>
             </div>
           </div>
-        </div>
-      )}
-
-      {expanded && hasSectors && (
-        <div className="border-t border-border px-3 py-2 sm:px-4 text-right">
-          <Link to={`/${code}/sectores?race=${gp._id}`} className="text-xs sm:text-sm font-semibold text-primary hover:underline">
-            Comparar sectores →
-          </Link>
         </div>
       )}
 
