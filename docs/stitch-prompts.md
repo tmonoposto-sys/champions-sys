@@ -318,7 +318,40 @@ En móvil: cada fila de tabla se convierte en una tarjeta con el nombre arriba, 
 barra en medio y el motivo abajo.
 ```
 
-### Reglas de los prompts 8 a 15
+## 16. Duelo de escuderías (escritorio y móvil)
+
+```text
+Pestaña "Duelo" del panel Premium, mismo estilo visual que "Compañeros".
+El selector de modo tiene ahora tres opciones: "Piloto vs Piloto", "Compañeros" y
+"Escuderías" (activa). A la derecha, dos selectores: "Escudería A" (Cóndor) y
+"Escudería B" (Andes Racing).
+Cara a cara: a la izquierda un bloque con una franja ancha del color de Cóndor, el nombre
+"Cóndor" y sus dos pilotos debajo en texto secundario (#7 J. Rojas, #44 S. Mejía); a la
+derecha el mismo bloque para Andes Racing (#23 M. Duarte, #16 D. Mora).
+En el centro, marcadores con ▲ junto al ganador de cada fila y el perdedor en texto secundario:
+  Puntos                  181 - 150
+  Victorias                 5 - 3
+  Podios                    9 - 7
+  Mejor clasificada         6 - 4   (rondas en que su mejor coche salió delante)
+  Mejor llegada             7 - 3   (rondas en que su mejor coche terminó delante)
+  Dobles en puntos          6 - 4   (rondas con sus dos pilotos en puntos)
+  Abandonos                 2 - 3   (gana quien tiene menos)
+Barra horizontal "Reparto de puntos entre las dos", dividida en dos tramos con el nombre y la
+cifra escritos dentro: Cóndor 55 % (181 pts) y Andes Racing 45 % (150 pts).
+Debajo, a la izquierda, tabla "Ronda por ronda": ronda, mejor salida y mejor llegada de cada
+escudería (P1 / P1), puntos de cada una en esa ronda (+40, +33) y quién sumó más, escrito con
+el nombre corto en un distintivo de su color ("CÓN", "AND").
+A la derecha, panel "Sus pilotos": las dos escuderías una debajo de otra, cada piloto en una
+fila de torre de tiempos con dorsal, nombre, posición en el campeonato y puntos
+(Cóndor: J. Rojas P2 112, S. Mejía P4 69; Andes Racing: M. Duarte P3 98, D. Mora P6 52), y una barra fina con el aporte de cada
+uno a su escudería.
+Al final, botón "Compartir duelo".
+Todo sin degradados; la posición 1 en blanco, no en dorado.
+En móvil: los dos bloques de escudería arriba lado a lado, marcadores apilados, la barra de
+reparto a lo ancho, la tabla con desplazamiento lateral y "Sus pilotos" al final.
+```
+
+### Reglas de los prompts 8 a 16
 
 Revisados con la guía de UI/UX: nada se explica solo con color, cada gráfico tiene valores
 escritos y una tabla de respaldo, arrastrar siempre tiene alternativa con botones, y en móvil
