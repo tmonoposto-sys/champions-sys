@@ -232,9 +232,9 @@ Botón "Compartir este escenario".
 Pestaña "Qué necesito" del panel Premium. Selector de piloto (L. Pardo, P3, 84 pts) y
 selector de objetivo: "Ser campeón", "Subir al podio del campeonato", "Pasar a M. Duarte".
 Objetivo elegido "Ser campeón".
-Bloque principal con una frase grande: "Necesitas 14,5 puntos más por carrera que el líder
+Bloque principal con una frase grande: "Necesitas 2,8 puntos más por carrera que el líder
 en las 10 carreras que quedan."
-Debajo, tres cifras: puntos que faltan 28, máximo disponible 260, carreras restantes 10.
+Debajo, tres cifras: puntos que faltan 28, máximo disponible 312, carreras restantes 10.
 Indicador de estado con icono y texto: "✓ Posible" (otros estados: "⚠ Depende de otros",
 "✕ Ya no es posible").
 Tabla "Si gana todas las que quedan": ronda, Gran Premio, puntos máximos (las rondas ×2 lo
