@@ -150,6 +150,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 .range .def{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--muted)}
 .ends{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);text-transform:uppercase;margin-top:2px}
 .range .mine{position:absolute;top:-5px;width:10px;height:18px;margin-left:-5px;border:2px solid var(--medium);border-radius:2px}
+.unmeasured{display:inline-block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--medium);border:1px solid var(--medium);border-radius:2px;padding:0 6px;margin-bottom:6px}
 .up{color:#4cd07d;font-weight:700}.down{color:#ff6b6b;font-weight:700}.ok{color:var(--muted)}
 .gamename{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
 .controls .field{display:flex;flex-direction:column;gap:6px}
@@ -203,7 +204,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 
 <section id="guia">
   <h2>Qué hace cada ajuste</h2>
-  <p class="lead">Rangos leídos de los deslizadores del juego. Nombres y rangos tal como salen en el juego. En multijugador el juego fija el agarre en 50 e ignora antipatinaje, carga aerodinámica y daños.</p>
+  <p class="lead">Rangos leídos de los deslizadores del juego. Nombres y rangos tal como salen en el juego. ▲ es lo que pasa al subirlo y ▼ al bajarlo. La etiqueta <span class="unmeasured">Cuánto: sin medir</span> indica que sabemos qué cambia, pero no cuántas décimas por vuelta. En multijugador el juego fija el agarre en 50 e ignora antipatinaje, carga aerodinámica y daños.</p>
   <div class="panel tblwrap"><table class="set" id="guidecar"></table></div>
 </section>
 
@@ -432,7 +433,7 @@ function drawGuide() {
   const rows = (list) => list.map((s) => `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small><small>${s.where}</small></td>
     <td class="num">${s.opts ? s.opts.join(" / ") : `${show(s, s.min)} a ${show(s, s.max)}`}<small>por defecto ${show(s, s.def)}</small></td>
     <td class="num">${mine[s.id] != null ? show(s, mine[s.id]) + bar(s, mine[s.id]) : "–"}</td>
-    <td><span class="up">▲</span> ${s.up}<br><span class="down">▼</span> ${s.down}<small>${s.note}${s.src === "parcial" ? " <i>Efecto conocido solo en dirección, no en cantidad.</i>" : ""}</small></td></tr>`).join("");
+    <td>${s.src === "parcial" ? '<span class="unmeasured">Cuánto: sin medir</span>' : ""}<span class="up">▲</span> ${s.up}<br><span class="down">▼</span> ${s.down}<small>${s.note}</small></td></tr>`).join("");
   const head = "<tr><th>Ajuste</th><th>Rango</th><th>Tu valor</th><th>Qué hace al subirlo / bajarlo</th></tr>";
   $("guidecar").innerHTML = head + rows(SETTINGS.filter((s) => s.car));
   $("guideai").innerHTML = head + rows(SETTINGS.filter((s) => !s.car));
