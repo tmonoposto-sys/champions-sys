@@ -214,7 +214,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
   <h2>Qué tan fiable es</h2>
   <ul class="facts">
     <li>Nombres, rangos y escala salen de las pantallas del juego; la dirección de cada efecto, de su código (versión 7.18). No es información oficial.</li>
-    <li>Todos los deslizadores cambian de 1 en 1.</li>
+    <li>Los deslizadores cambian de 1 en 1, salvo alerón, balance de frenos y balance aerodinámico, que en la era 2026 van de 5 en 5.</li>
     <li>De alerón, consumo y potencia se conoce la fórmula. Del resto se sabe qué toca, pero no cuántas décimas por vuelta.</li>
     <li>Las recomendaciones por circuito y estilo son sugerencias, no datos del juego.</li>
   </ul>
@@ -236,15 +236,15 @@ const show = (s, v) => sign(s, G(s, v));
 /* src: "juego" = efecto leído en el código; "parcial" = se sabe qué toca, no cuánto. */
 const SETTINGS = [
   // configuración del coche, antes de cada sesión
-  { id: "wing", where: "Configuración del coche", name: "Alerón", ui: "Wings Setup", min: 0, max: 1, def: 0.5, off: -0.5, ends: ["Speed", "Grip"], car: true, src: "juego",
+  { id: "wing", where: "Configuración del coche", name: "Alerón", ui: "Wings Setup", min: 0, max: 1, def: 0.5, off: -0.5, step: 5, ends: ["Speed", "Grip"], car: true, src: "juego",
     up: "Hacia Grip: más apoyo en curva y menos velocidad punta.", down: "Hacia Speed: más velocidad punta y menos apoyo en curva.",
-    note: "De -50 a +50 la velocidad máxima baja 16 unidades." },
-  { id: "brake", where: "Configuración del coche", name: "Balance de frenos", ui: "Brake Balance", min: 0, max: 1, def: 0.5, off: -0.5, ends: ["Front", "Rear"], car: true, src: "juego",
+    note: "De -50 a +50 la velocidad máxima baja 16 unidades. En la era 2026 se mueve de 5 en 5." },
+  { id: "brake", where: "Configuración del coche", name: "Balance de frenos", ui: "Brake Balance", min: 0, max: 1, def: 0.5, off: -0.5, step: 5, ends: ["Front", "Rear"], car: true, src: "juego",
     up: "Hacia Rear: más freno detrás; el coche gira más al frenar, pero puede cruzarse.", down: "Hacia Front: más freno delante; más estable, pero tiende a irse de frente.",
-    note: "0 reparte por igual." },
-  { id: "aero", where: "Configuración del coche", name: "Balance aerodinámico", ui: "Aero Balance", min: 0, max: 1, def: 0.5, off: -0.5, ends: ["Front", "Rear"], car: true, src: "parcial",
+    note: "0 reparte por igual. En la era 2026 se mueve de 5 en 5." },
+  { id: "aero", where: "Configuración del coche", name: "Balance aerodinámico", ui: "Aero Balance", min: 0, max: 1, def: 0.5, off: -0.5, step: 5, ends: ["Front", "Rear"], car: true, src: "parcial",
     up: "Hacia Rear: más apoyo atrás.", down: "Hacia Front: más apoyo delante.",
-    note: "El juego lo usa para el agarre de cada eje al frenar. La suspensión de esta versión queda fija, sea cual sea la era." },
+    note: "El juego lo usa para el agarre de cada eje al frenar. La suspensión de esta versión queda fija, sea cual sea la era. En la era 2026 se mueve de 5 en 5." },
   // Avanzado
   { id: "grip", where: "Avanzado", name: "Agarre de neumáticos", ui: "Tyre Grip Level", min: 0, max: 1, def: 0.6, car: true, src: "juego",
     up: "El coche sigue mejor la dirección: desliza menos y es más estable.", down: "Más deslizamiento; el coche rota más y cuesta más controlarlo.",
@@ -345,7 +345,10 @@ function recommend(track, style, wet) {
     accel: st.accel - (wet ? 0.1 : 0),
     brakep: st.brakep - (wet ? 0.1 : 0),
   };
-  for (const k in r) r[k] = clamp(r[k], byId[k]);
+  for (const k in r) {
+    const s = byId[k], step = s.step || 1;
+    r[k] = fromG(s, Math.round(G(s, clamp(r[k], s)) / step) * step); // múltiplo del paso del juego
+  }
   return { d, r };
 }
 
@@ -395,7 +398,7 @@ function drawCalc() {
 function drawInputs() {
   $("mine").innerHTML = GROUPS.map(([g, ids]) => `<h3>${g}</h3><div class="controls">` + ids.map((k) => {
     const s = byId[k];
-    return `<label for="in-${k}"><span>${s.name}<small class="gamename">${s.ui}</small></span><input id="in-${k}" data-id="${k}" type="number" inputmode="numeric" min="${G(s, s.min)}" max="${G(s, s.max)}" step="1" value="${G(s, mine[k])}"><small>${show(s, s.min)} a ${show(s, s.max)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}</small></label>`;
+    return `<label for="in-${k}"><span>${s.name}<small class="gamename">${s.ui}</small></span><input id="in-${k}" data-id="${k}" type="number" inputmode="numeric" min="${G(s, s.min)}" max="${G(s, s.max)}" step="${s.step || 1}" value="${G(s, mine[k])}"><small>${show(s, s.min)} a ${show(s, s.max)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}${s.step ? `, de ${s.step} en ${s.step}` : ""}</small></label>`;
   }).join("") + "</div>").join("");
 }
 function shareUrl() {
