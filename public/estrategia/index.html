@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Estrategia de neumáticos para Monoposto</title>
+<meta name="description" content="Calculadora no oficial de paradas y neumáticos para Monoposto: 36 circuitos, duración de carrera, clima, consumo y diferencia entre compuestos.">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700;1,900&display=swap" rel="stylesheet">
+<style>
+/* Diseño: pizarra de muro de boxes. Un solo tema oscuro; franja roja inclinada y compuestos con sus colores. */
+:root{
+  color-scheme:dark;
+  --bg:#101013; --panel:#18181d; --panel2:#212128; --line:#30303a;
+  --text:#f4f4f6; --muted:#a3a3b0; --red:#ff1e1e; --redfill:#cc0000;
+  --soft:#e10600; --medium:#ffc400; --hard:#e6e6ea; --inter:#2fbf5f; --wet:#2a7fff;
+  --font:"Titillium Web","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--font)}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+header{border-bottom:3px solid var(--red);background:
+  repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.025) 22px 24px),linear-gradient(180deg,#1c1c22,var(--bg))}
+header .wrap{padding-top:34px;padding-bottom:26px}
+h1{font-size:clamp(32px,6.4vw,58px);line-height:1.02;margin:0 0 8px;font-weight:900;font-style:italic;text-transform:uppercase;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:62ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+nav a{color:var(--text);text-decoration:none;font-weight:600;font-size:14px;border:1px solid var(--line);padding:5px 12px;border-radius:3px;background:var(--panel)}
+nav a:hover{border-color:var(--red)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:24px}
+.key{background:var(--panel);border-left:5px solid var(--red);padding:14px 16px}
+.key b{display:block;font-size:40px;line-height:1;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+.key span{color:var(--muted);font-size:14px}
+section{padding-top:46px}
+h2{font-size:clamp(22px,4vw,30px);font-weight:900;font-style:italic;text-transform:uppercase;margin:0 0 4px;display:flex;align-items:center;gap:12px}
+h2::before{content:"";width:10px;height:1.05em;background:var(--red);transform:skewX(-18deg);flex:none}
+h3{font-size:17px;margin:26px 0 10px;font-weight:700}
+.lead{color:var(--muted);margin:0 0 18px;max-width:66ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.tyrecard{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:4px;padding:16px}
+.tyrecard .top{display:flex;gap:14px;align-items:center}
+.tyrecard svg{width:92px;height:92px;flex:none}
+.tyrecard h3{margin:0;font-size:24px;font-style:italic;font-weight:900;text-transform:uppercase}
+.tyrecard small{color:var(--muted)}
+.meter{height:10px;background:var(--panel2);border-radius:2px;overflow:hidden;margin:4px 0 12px}
+.meter i{display:block;height:100%;background:var(--c)}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:10px}
+.row strong{font-variant-numeric:tabular-nums}
+.sets{display:flex;gap:6px}
+.sets i{width:16px;height:16px;border-radius:50%;border:4px solid var(--c);background:#0b0b0d}
+.temps{display:grid;grid-template-columns:86px 1fr;gap:9px 12px;align-items:center;font-size:14px}
+.track{position:relative;height:18px;background:var(--panel2);border-radius:2px}
+.track .r{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--c);color:#111;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.track .m{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text)}
+.axis{position:relative;height:18px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis span:first-child{transform:none}
+.axis span:last-child{transform:translateX(-100%)}
+.note{font-size:13px;color:var(--muted);margin:12px 0 0}
+#life{width:100%;display:block;touch-action:pan-y}
+#life text{font:600 12px var(--font);fill:var(--muted)}
+#tip{position:absolute;pointer-events:none;background:#050506;border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:13px;display:none;min-width:130px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;margin-bottom:8px}
+.legend i,.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:6px}
+/* diagrama de decisión */
+.flow{display:flex;flex-direction:column;align-items:stretch;max-width:640px;margin:0 auto}
+.step{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:12px 16px;text-align:center;font-weight:600}
+.step.q{border:2px solid var(--medium)}
+.step.go{background:var(--redfill);border-color:var(--red);color:#fff;font-size:20px;font-weight:900;font-style:italic;text-transform:uppercase}
+.arrow{align-self:center;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:13px;font-weight:700;padding:2px 0}
+.arrow::before{content:"";width:2px;height:16px;background:var(--muted)}
+.arrow::after{content:"";border:6px solid transparent;border-top-color:var(--muted);margin-bottom:-4px}
+.branch{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.branch .side{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding:4px 0 4px 10px;width:190px}
+.thresholds{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:22px}
+.th{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px}
+.th b{display:block;font-size:26px;font-weight:900;font-style:italic;line-height:1.1;font-variant-numeric:tabular-nums}
+.th span{font-size:13px;color:var(--muted)}
+.stack{display:flex;gap:2px;height:30px;margin:4px 0 12px}
+.stack div,.stint{background:var(--c);color:#111;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;min-width:0}
+.soft{--c:var(--soft)}.medium{--c:var(--medium)}.hard{--c:var(--hard)}.inter{--c:var(--inter)}.wet{--c:var(--wet)}
+.stack .soft,.stint.soft,.track .soft{color:#fff}
+.draw{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;align-items:center;font-size:14px}
+.draw .stack{margin:0;height:24px}
+.phase{display:flex;gap:2px}
+.phase div{padding:12px 10px;background:var(--panel2);border-bottom:6px solid var(--c);font-size:14px;min-width:0}
+.phase b{display:block;font-style:italic;text-transform:uppercase}
+@media (max-width:560px){.phase{flex-direction:column}.phase div{width:auto!important}.branch{grid-template-columns:1fr}.branch .side{width:auto}.draw{grid-template-columns:1fr}}
+/* circuitos */
+.tracks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.tracks button{font:700 14px var(--font);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:7px 12px;cursor:pointer}
+.tracks button[aria-pressed="true"]{background:var(--redfill);border-color:var(--red);color:#fff}
+.trackhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin-bottom:6px}
+.trackhead b{font-size:28px;font-weight:900;font-style:italic;text-transform:uppercase}
+.trackhead span{color:var(--muted);font-variant-numeric:tabular-nums}
+.inputs{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.inputs label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.inputs input{width:110px;font:700 16px var(--font);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:6px 8px}
+.plan{margin-bottom:14px}
+.plan .meta{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:4px}
+.plan .meta span{color:var(--muted)}
+.bar{display:flex;gap:2px;height:32px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--redfill);color:#fff;padding:1px 7px;margin-left:8px;border-radius:2px;text-transform:uppercase}
+.win{display:grid;grid-template-columns:92px 1fr;gap:4px 12px;align-items:center;font-size:13px;margin-bottom:6px}
+.win .track{height:22px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.win .w{position:absolute;top:2px;bottom:2px;background:rgba(255,30,30,.35);border:1px solid var(--red);border-radius:3px}
+.win .p{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;border-radius:2px}
+.win .lbl{position:absolute;top:2px;font-size:12px;font-weight:700;margin-left:6px;font-variant-numeric:tabular-nums}
+.tblwrap{overflow-x:auto}
+table.set{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.set th{text-align:left;color:var(--muted);font-weight:700;font-size:12px;border-bottom:2px solid var(--red);padding:6px 10px}
+.set td{border-bottom:1px solid var(--line);padding:8px 10px}
+.set tr.base td{background:var(--panel2);font-weight:700}
+.set .meter{margin:4px 0 0;min-width:70px}
+.result{font-size:14px;margin:0 0 6px;font-variant-numeric:tabular-nums}
+.inputs select{font:700 16px var(--font);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:6px 8px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.tips div{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px}
+.tips b{display:block;font-style:italic;text-transform:uppercase;margin-bottom:4px}
+ul.facts{padding-left:20px;margin:0}
+ul.facts li{margin-bottom:8px;max-width:75ch}
+footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;color:var(--muted);font-size:13px}
+
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.controls label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.controls input,.controls select{width:100%;font:700 16px var(--font);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:7px 8px}
+.controls select:disabled{opacity:.45}
+.group{margin:0 0 4px;font-weight:700}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.out{border-left:5px solid var(--c);background:var(--panel2);border-radius:3px;padding:8px 12px}
+.out span{display:block;font-size:13px;color:var(--muted)}
+.out b{display:block;font-size:24px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums;line-height:1.2}
+.out small{font-size:12px;color:var(--muted)}
+#best .set td,#best .set th,#tyres td,#tyres th{white-space:nowrap}
+@media (max-width:560px){#best .set,#tyres{font-size:13px}#best .set td,#best .set th,#tyres td,#tyres th{padding:6px 5px}.panel{padding:12px}}
+.alert{border:1px solid var(--medium);border-radius:3px;padding:8px 12px;font-size:14px;margin:8px 0}
+.aigroup{margin-bottom:16px}
+.stint.inter,.stint.wet,.track .inter,.track .wet{color:#08120a}
+.stint.wet,.track .wet{color:#fff;background:#1f62d0}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Estrategia<br>para Monoposto</h1>
+  <p>Calculadora no oficial de neumáticos y paradas. Elige circuito, duración, clima y ajustes de Avanzado. Basada en el juego, versión 7.18.</p>
+  <nav aria-label="Secciones">
+    <a href="#calculadora">Calculadora</a><a href="#clima">Clima</a><a href="#ajustes">Avanzado</a><a href="#boxes">Cuándo para la IA</a><a href="#compuesto">Qué monta</a><a href="#fiable">Qué tan fiable es</a>
+  </nav>
+</div></header>
+
+<main class="wrap">
+
+<section id="calculadora">
+  <h2>Calcula tu carrera</h2>
+  <div class="panel">
+    <div class="controls">
+      <label for="circuit">Circuito<select id="circuit"></select></label>
+      <label for="dist">Duración<select id="dist"><option value="100">100 %</option><option value="50">50 %</option><option value="35">35 %</option><option value="25">25 %</option><option value="10">10 %</option><option value="5">5 %</option></select></label>
+      <label for="laps">Vueltas<input id="laps" type="number" min="3" max="200" step="1"></label>
+      <label for="cons">Consumo %<input id="cons" type="number" min="50" max="150" step="5" value="80"></label>
+      <label for="diff">Diferencia de consumo %<input id="diff" type="number" min="50" max="150" step="5" value="100"></label>
+      <label for="floor">Salud mínima %<input id="floor" type="number" min="10" max="70" step="5" value="40"></label>
+    </div>
+    <p class="note" id="trackinfo"></p>
+    <h3>Clima</h3>
+    <div class="controls">
+      <label for="w1">Al empezar<select id="w1"><option value="dry">Seco</option><option value="inter">Lluvia media (intermedios)</option><option value="wet">Lluvia fuerte</option></select></label>
+      <label for="change">Cambia después de la vuelta<input id="change" type="number" min="1" step="1" placeholder="no cambia"></label>
+      <label for="w2nd">Y pasa a<select id="w2nd"><option value="dry">Seco</option><option value="inter" selected>Lluvia media (intermedios)</option><option value="wet">Lluvia fuerte</option></select></label>
+    </div>
+    <p class="note" id="segments"></p>
+    <h3>Desgaste de cada neumático</h3>
+    <div class="outs" id="auto"></div>
+    <p class="note">Se calcula solo con el consumo, la diferencia y la duración.</p>
+  </div>
+
+  <h3>Tu estrategia</h3>
+  <div class="panel"><div id="best" aria-live="polite"></div><div id="others"></div>
+    <p class="note">"Boxes" es la vuelta al final de la cual entras. Cada barra es una tanda con sus vueltas. Si no cambia el clima, el orden de las tandas lo eliges tú.</p></div>
+
+  <h3>Tus neumáticos con estos ajustes</h3>
+  <div class="panel tblwrap"><table class="set" id="tyres"></table></div>
+
+  <h3>Salud vuelta a vuelta</h3>
+  <div class="panel" style="position:relative">
+    <div class="legend" id="legend"></div>
+    <svg id="life" role="img" aria-label="Salud de cada neumático vuelta a vuelta con los ajustes elegidos."></svg>
+    <div id="tip"></div>
+    <p class="note">En seco para los tres compuestos y en mojado para intermedio y lluvia. La franja es donde la IA suele decidir su primera parada.</p>
+  </div>
+
+  <h3>Cuándo parará la IA</h3>
+  <div class="panel"><div id="ai"></div>
+    <p class="note">4000 carreras simuladas. La caja roja cubre 8 de cada 10 coches; la raya blanca es la vuelta típica.</p></div>
+
+  <h3>Temperatura de trabajo (grados del juego)</h3>
+  <div class="panel"><div class="temps" id="temps"></div>
+    <p class="note">En los secos, la raya blanca marca dónde empieza el sobrecalentamiento.</p></div>
+</section>
+
+<section id="clima">
+  <h2>Lluvia</h2>
+  <p class="lead">El juego mide cuánta agua hay en la pista y con eso decide la familia de neumático.</p>
+  <div class="tips">
+    <div><b>Menos de 60 %: secos</b>Blando, medio o duro.</div>
+    <div><b>De 60 a 80 %: intermedios</b>En mojado gastan la cuarta parte que un blando. Hay 4 juegos.</div>
+    <div><b>80 % o más: lluvia</b>En mojado gastan la octava parte que un blando. Hay 3 juegos.</div>
+    <div><b>Goma de agua en pista seca</b>Se destroza: alrededor del doble de desgaste que un blando.</div>
+    <div><b>La IA con el cambio</b>Entra una o dos vueltas después, cuando su goma pierde de 1 a 4 puntos más.</div>
+    <div><b>La diferencia no afecta</b>El ajuste de diferencia de consumo solo cambia medio y duro.</div>
+  </div>
+</section>
+
+<section id="ajustes">
+  <h2>Los ajustes de Avanzado</h2>
+  <p class="lead">Los neumáticos tienen tres ajustes, de 50 % a 150 %.</p>
+  <div class="tips">
+    <div><b>Consumo de neumáticos</b>Multiplica el desgaste de los tres. Al 150 % se gastan un 50 % más rápido; al 50 %, la mitad.</div>
+    <div><b>Diferencia de consumo</b>Cambia cuánto aguantan el medio y el duro frente al blando. El blando no cambia.</div>
+    <div><b>Diferencia de rendimiento</b>No cambia el desgaste. Afecta al coche en pista; no se pudo medir cuántos segundos.</div>
+  </div>
+  <h3>Diferencia de consumo: desgaste frente al blando</h3>
+  <div class="panel tblwrap"><table class="set" id="difftable"></table></div>
+  <h3>Consumo: vueltas hasta el 40 % de salud</h3>
+  <div class="panel tblwrap"><table class="set" id="constable"></table>
+    <p class="note">Con la diferencia en 100 % y carrera al 100 %.</p></div>
+  <h3>La distancia de carrera también cambia el desgaste</h3>
+  <div class="thresholds" style="margin-top:0">
+    <div class="th"><b>×4</b><span>Carrera al 25 %</span></div>
+    <div class="th"><b>×3</b><span>Carrera al 35 %</span></div>
+    <div class="th"><b>×2</b><span>Carrera al 50 %</span></div>
+    <div class="th"><b>×1</b><span>Carrera al 100 % (y también al 5 y 10 %)</span></div>
+  </div>
+  <p class="note">Por eso una carrera al 25, 35 o 50 % pide casi las mismas paradas que la completa.</p>
+</section>
+
+<section id="boxes">
+  <h2>Cuándo entra a boxes</h2>
+  <p class="lead">Cada coche de la IA tiene su propio umbral y mira siempre su rueda más gastada.</p>
+  <div class="flow">
+    <div class="step">En cada vuelta mira la rueda más gastada</div><div class="arrow"></div>
+    <div class="branch"><div class="step q">¿Bajó de su umbral, o el coche está muy dañado?</div><div class="side"><b>No:</b> sigue en pista.</div></div>
+    <div class="arrow">Sí</div>
+    <div class="branch"><div class="step q">¿Quedan 2 vueltas o menos?</div><div class="side"><b>Sí:</b> solo entra con menos del 30 %.</div></div>
+    <div class="arrow">No</div>
+    <div class="branch"><div class="step q">¿Ya hay 10 coches programados para boxes?</div><div class="side"><b>Sí:</b> espera.</div></div>
+    <div class="arrow">No</div>
+    <div class="step go">Box, box, box</div>
+  </div>
+  <div class="thresholds">
+    <div class="th"><b>40–59%</b><span>Umbral de salida, al azar para cada coche.</span></div>
+    <div class="th"><b>−10</b><span>Si sale con duro del puesto 13 hacia atrás: alarga la tanda.</span></div>
+    <div class="th"><b>50–59%</b><span>Umbral nuevo después de cada parada.</span></div>
+    <div class="th"><b>+10 / +20</b><span>Con safety car o VSC: parada de oportunidad.</span></div>
+    <div class="th"><b>Lluvia</b><span>Si cambia el pronóstico, para tras gastar 1 a 4 puntos más.</span></div>
+  </div>
+</section>
+
+<section id="compuesto">
+  <h2>Qué neumático monta</h2>
+  <h3>En la salida</h3>
+  <div class="panel">
+    <div>Puestos 1 a 12 (nunca salen con duro)</div>
+    <div class="stack"><div class="soft" style="flex:25">Blando 25%</div><div class="medium" style="flex:75">Medio 75%</div></div>
+    <div>Puesto 13 hacia atrás</div>
+    <div class="stack" style="margin-bottom:0"><div class="soft" style="flex:25">Blando 25%</div><div class="medium" style="flex:35">Medio 35%</div><div class="hard" style="flex:40">Duro 40%</div></div>
+  </div>
+  <h3>Al parar, según lo que lleva puesto</h3>
+  <div class="panel"><div class="draw">
+    <span><i class="dot soft"></i>Lleva blando</span><div class="stack"><div class="medium" style="flex:50">Medio 50%</div><div class="hard" style="flex:50">Duro 50%</div></div>
+    <span><i class="dot medium"></i>Lleva medio</span><div class="stack"><div class="hard" style="flex:100">Duro</div></div>
+    <span><i class="dot hard"></i>Lleva duro</span><div class="stack"><div class="soft" style="flex:25">Blando 25%</div><div class="medium" style="flex:50">Medio 50%</div><div class="hard" style="flex:25">Duro 25%</div></div>
+  </div></div>
+  <h3>Y el momento de la carrera manda sobre el sorteo</h3>
+  <div class="phase">
+    <div class="hard" style="width:50%"><b>Primera mitad</b>Tiende a montar duro.</div>
+    <div class="medium" style="width:35%"><b>Del 50 al 85%</b>Si iba a poner duro, 6 de cada 10 veces pone medio.</div>
+    <div class="soft" style="width:15%"><b>Final</b>Blando.</div>
+  </div>
+  <p class="note">Si no le quedan juegos del compuesto elegido, pone otro.</p>
+</section>
+
+<section id="fiable">
+  <h2>Qué tan fiable es</h2>
+  <ul class="facts">
+    <li>Las reglas salen del análisis del juego, versión 7.18. No son información oficial del desarrollador.</li>
+    <li>No se han comprobado mirando una carrera en marcha, y algunas condiciones se deducen por su nombre.</li>
+    <li>Solo el blando se midió, en una carrera que se supone corrida con consumo 80 %. El medio y el duro salen de la fórmula del juego; en esa carrera el duro se gastó mucho más (3,1 %).</li>
+    <li>El desgaste en lluvia sale solo de la fórmula del juego: no se ha medido.</li>
+    <li>Se usa el mismo desgaste en los 36 circuitos; en la práctica cambia de pista a pista.</li>
+    <li>Las vueltas de las carreras cortas son aproximadas: compruébalas en el juego y corrígelas arriba.</li>
+    <li>No incluye safety car, daños ni diferencias de ritmo entre compuestos.</li>
+  </ul>
+</section>
+<footer>Herramienta independiente hecha por aficionados. Sin relación con los creadores de Monoposto ni con Fórmula 1.</footer>
+</main>
+<script>
+const TRACKS=[{"name":"Baréin","laps":57,"rain":0.0},{"name":"Arabia Saudita","laps":50,"rain":0.0},{"name":"Australia","laps":58,"rain":0.2},{"name":"China","laps":56,"rain":0.4},{"name":"Azerbaiyán","laps":51,"rain":0.2},{"name":"Miami","laps":57,"rain":0.4},{"name":"Imola","laps":63,"rain":0.2},{"name":"Mónaco","laps":78,"rain":0.3},{"name":"Barcelona","laps":66,"rain":0.3},{"name":"Canadá","laps":70,"rain":0.2},{"name":"Austria","laps":71,"rain":0.3},{"name":"Gran Bretaña","laps":52,"rain":0.4},{"name":"Hungría","laps":70,"rain":0.3},{"name":"Bélgica","laps":44,"rain":0.5},{"name":"Países Bajos","laps":72,"rain":0.2},{"name":"Italia","laps":53,"rain":0.3},{"name":"Singapur","laps":62,"rain":0.1},{"name":"Japón","laps":53,"rain":0.3},{"name":"Catar","laps":57,"rain":0.0},{"name":"Austin","laps":56,"rain":0.1},{"name":"México","laps":71,"rain":0.2},{"name":"Brasil","laps":71,"rain":0.2},{"name":"Las Vegas","laps":50,"rain":0.1},{"name":"Abu Dabi","laps":58,"rain":0.0},{"name":"Portimão","laps":63,"rain":0.3},{"name":"Hockenheim","laps":67,"rain":0.3},{"name":"Malasia","laps":56,"rain":0.1},{"name":"Estambul","laps":60,"rain":0.3},{"name":"Mugello","laps":58,"rain":0.2},{"name":"Sochi","laps":54,"rain":0.3},{"name":"Madrid","laps":52,"rain":0.3},{"name":"Magny-Cours","laps":59,"rain":0.3},{"name":"Jerez","laps":68,"rain":0.3},{"name":"Kyalami","laps":73,"rain":0.3},{"name":"Estados Unidos","laps":63,"rain":0.2},{"name":"España","laps":58,"rain":0.1}];
+/* Reglas de neumáticos de Monoposto 7.18, leídas del código del juego. */
+const FACTOR = { 5: 1, 10: 1, 25: 4, 35: 3, 50: 2, 100: 1 }; // distancia % -> multiplicador de desgaste
+const SETS = { 2: 3, 3: 2, 4: 2, 7: 4, 8: 3 };                 // juegos por piloto
+const MEASURED = 80;                                           // consumo con el que se midió el blando
+const SOFT = 3.16;                                             // % por vuelta del blando, medido
+const DRY = [2, 3, 4];
+const WET_TYRE = { inter: 7, wet: 8 };
+
+const clampPct = (v, d) => Math.min(150, Math.max(50, Number(v) || d));
+
+/* % de salud por vuelta de cada compuesto. Solo el blando es medido; el resto sale de la fórmula. */
+function wearRates(cons, diff, dist) {
+  const soft = SOFT * (cons / MEASURED) * FACTOR[dist];
+  const out = {};
+  for (const t of DRY) out[t] = soft * (1 - 0.25 * (t - 2) * diff / 100);
+  out[7] = soft * 0.25;  // intermedio: un cuarto del blando
+  out[8] = soft * 0.125; // lluvia: un octavo del blando
+  return out;
+}
+
+const limitLaps = (wear, floor) => Math.floor((100 - floor) / wear + 1e-9);
+
+/* Tramos de clima. El cambio ocurre al terminar la vuelta changeLap. */
+function segments(laps, start, changeLap, next) {
+  const c = Math.round(Number(changeLap));
+  if (c >= 1 && c < laps && next && next !== start) {
+    return [{ w: start, from: 1, to: c }, { w: next, from: c + 1, to: laps }];
+  }
+  return [{ w: start, from: 1, to: laps }];
+}
+
+function split(total, sequence, limit) {
+  const capacity = sequence.reduce((a, t) => a + limit[t], 0);
+  const raw = sequence.map((t) => (total * limit[t]) / capacity);
+  const len = raw.map(Math.floor);
+  let left = total - len.reduce((a, b) => a + b, 0);
+  raw.map((v, i) => [v - len[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => {
+    if (left > 0 && len[i] < limit[sequence[i]]) { len[i]++; left--; }
+  });
+  return len;
+}
+
+/* Combinaciones de secos que cubren `laps` vueltas sin bajar de `floor`. */
+function dryOptions(laps, wear, floor) {
+  const limit = {};
+  for (const t of DRY) limit[t] = limitLaps(wear[t], floor);
+  const found = [];
+  const build = (seq, size) => {
+    if (seq.length === size) {
+      const capacity = seq.reduce((a, t) => a + limit[t], 0);
+      if (capacity >= laps && DRY.every((t) => seq.filter((x) => x === t).length <= SETS[t])) {
+        found.push({ seq, spare: capacity - laps });
+      }
+      return;
+    }
+    for (const t of DRY) if (limit[t] > 0 && (!seq.length || t >= seq[seq.length - 1])) build(seq.concat(t), size);
+  };
+  for (let size = 1; size <= 7; size++) build([], size);
+  const usable = found
+    .map((p) => {
+      const order = [...p.seq].sort((a, b) => b - a); // primero el más duro
+      return { order, len: split(laps, order, limit), spare: p.spare };
+    })
+    .filter((p) => p.len.every((n) => n > 0));
+  if (!usable.length) return [];
+  const min = Math.min(...usable.map((p) => p.order.length));
+  const bySize = (n) => usable.filter((p) => p.order.length === n).sort((a, b) => a.spare - b.spare);
+  return bySize(min).slice(0, 3).concat(bySize(min + 1).slice(0, 2));
+}
+
+function wetStints(laps, tyre, wear, floor) {
+  const limit = limitLaps(wear[tyre], floor);
+  if (limit < 1) return null;
+  const count = Math.ceil(laps / limit);
+  return split(laps, Array(count).fill(tyre), { [tyre]: limit }).map((n) => ({ t: tyre, len: n }));
+}
+
+/* Planes completos: tandas con vuelta de inicio, fin y salud al terminar. */
+function strategy({ laps, wear, floor, segs }) {
+  let plans = [{ stints: [], warnings: [] }];
+  for (const seg of segs) {
+    const length = seg.to - seg.from + 1;
+    let choices;
+    if (seg.w === "dry") {
+      choices = dryOptions(length, wear, floor).map((p) => p.order.map((t, i) => ({ t, len: p.len[i] })));
+    } else {
+      const stints = wetStints(length, WET_TYRE[seg.w], wear, floor);
+      choices = stints ? [stints] : [];
+    }
+    plans = plans.flatMap((plan) => choices.map((c) => ({ stints: plan.stints.concat(c), warnings: [] })));
+  }
+  return plans.map((plan) => {
+    let lap = 0;
+    const used = {};
+    const stints = plan.stints.map((s) => {
+      used[s.t] = (used[s.t] || 0) + 1;
+      const from = lap + 1;
+      lap += s.len;
+      return { t: s.t, len: s.len, from, to: lap, health: Math.max(0, 100 - s.len * wear[s.t]) };
+    });
+    const warnings = Object.keys(used).filter((t) => used[t] > SETS[t]).map((t) => ({ t: +t, need: used[t] }));
+    return { stints, stops: stints.length - 1, warnings };
+  });
+}
+
+/* ---------- la IA ---------- */
+function seeded(a) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let x = Math.imul(a ^ (a >>> 15), 1 | a);
+    x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x;
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const roll = (r, a, b) => a + Math.floor(r() * (b - a));
+
+function nextTyre(r, current, lap, laps, stock) {
+  let n = roll(r, 0, 20);
+  if (current === 2) n = roll(r, 10, 20);
+  else if (current === 3) n = 18;
+  let c = n < 5 ? 2 : n < 15 ? 3 : 4;
+  if (c !== 2 && !stock[c]) c = 2;
+  if (c === 2 && !stock[2]) c = stock[3] ? 3 : 4;
+  const done = lap / laps;
+  if (laps <= 10) { if (lap > 2 && done >= 0.75) c = 2; }
+  else if (done >= 0.85) c = 2;
+  else if (done >= 0.5 && c === 4) c = roll(r, 0, 10) <= 5 ? 3 : 4;
+  else if (done < 0.5 && lap > 2 && n > 5 && current !== 4) c = 4;
+  if (!stock[c]) c = [3, 4, 2].find((x) => stock[x] && x !== current) || DRY.reduce((m, x) => (stock[x] > stock[m] ? x : m), 2);
+  return c;
+}
+
+/* Vueltas en las que entra a boxes un coche de la IA que sale en `position`. */
+function aiCar(r, laps, position, wear, segs) {
+  const stock = { ...SETS };
+  const weather = (lap) => segs.find((s) => lap >= s.from && lap <= s.to).w;
+  let tyre;
+  if (weather(1) === "dry") {
+    const n = roll(r, 0, 20);
+    tyre = n < 5 ? 2 : n < 12 ? 3 : 4;
+    if (tyre === 4 && position <= 12) tyre = 3;
+  } else tyre = WET_TYRE[weather(1)];
+  let limit = roll(r, 40, 60);
+  if (tyre === 4 && position > 12) limit -= 10;
+  stock[tyre]--;
+  let health = 100;
+  const pits = [];
+  for (let lap = 1; lap <= laps; lap++) {
+    const w = weather(lap);
+    const extra = w === "dry" && tyre >= 7 ? 2 * wear[2] : 0; // agua en pista seca
+    health = Math.max(health - wear[tyre] - extra, 0);
+    const left = laps - lap;
+    if (segs.length > 1 && lap === segs[1].from) limit = Math.max(health - roll(r, 1, 5), 15);
+    if (left === 0 || health > limit || (left <= 2 && health >= 30)) continue;
+    let next;
+    if (w === "dry") {
+      if (!DRY.some((t) => stock[t] > 0)) continue;
+      next = nextTyre(r, tyre, lap, laps, stock);
+    } else {
+      next = WET_TYRE[w];
+      if (!stock[next]) continue;
+    }
+    pits.push(lap);
+    tyre = next;
+    stock[tyre]--;
+    health = 100;
+    limit = roll(r, 50, 60);
+  }
+  return pits;
+}
+
+function aiGroup(laps, wear, segs, front, runs = 4000) {
+  const r = seeded(front ? 2026 : 2027);
+  const cars = [];
+  const count = {};
+  for (let i = 0; i < runs; i++) {
+    const pits = aiCar(r, laps, front ? roll(r, 1, 13) : roll(r, 13, 23), wear, segs);
+    cars.push(pits);
+    count[pits.length] = (count[pits.length] || 0) + 1;
+  }
+  const main = +Object.keys(count).reduce((a, b) => (count[b] > count[a] ? b : a));
+  const windows = [];
+  for (let k = 0; k < main; k++) {
+    const v = cars.filter((c) => c.length === main).map((c) => c[k]).sort((a, b) => a - b);
+    windows.push([0.1, 0.5, 0.9].map((q) => v[Math.min(Math.floor(q * v.length), v.length - 1)]));
+  }
+  return { share: Object.entries(count).map(([k, v]) => [+k, v / cars.length]).filter((x) => x[1] >= 0.005), windows };
+}
+
+if (typeof module !== "undefined") {
+  module.exports = { FACTOR, SETS, clampPct, wearRates, limitLaps, segments, dryOptions, wetStints, strategy, aiCar, aiGroup, seeded };
+}
+
+/* Interfaz. Usa las funciones de logica.cjs. */
+const $ = (id) => document.getElementById(id);
+const C = {
+  2: { n: "Blando", k: "soft", l: "B", temp: "85 a 109" },
+  3: { n: "Medio", k: "medium", l: "M", temp: "91 a 115" },
+  4: { n: "Duro", k: "hard", l: "D", temp: "97 a 121" },
+  7: { n: "Intermedio", k: "inter", l: "I", temp: "70 a 94" },
+  8: { n: "Lluvia", k: "wet", l: "LL", temp: "60 a 84" },
+};
+const WEATHER = { dry: "Seco", inter: "Lluvia media", wet: "Lluvia fuerte" };
+const dec = (v, n = 2) => v.toLocaleString("es", { minimumFractionDigits: n, maximumFractionDigits: n });
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function read() {
+  const track = TRACKS[+$("circuit").value];
+  const dist = +$("dist").value;
+  const laps = Math.min(200, Math.max(3, Math.round(+$("laps").value) || 3));
+  const floor = Math.min(70, Math.max(10, +$("floor").value || 40));
+  const cons = clampPct($("cons").value, 80), diff = clampPct($("diff").value, 100);
+  const segs = segments(laps, $("w1").value, $("change").value, $("w2nd").value);
+  return { track, dist, laps, floor, cons, diff, segs };
+}
+
+function autoLaps() {
+  const track = TRACKS[+$("circuit").value];
+  $("laps").value = Math.max(3, Math.round((track.laps * +$("dist").value) / 100));
+}
+
+const bar = (stints) => `<div class="bar">${stints.map((s) => `<div class="stint ${C[s.t].k}" style="flex:${s.len}" title="${C[s.t].n}: vueltas ${s.from} a ${s.to}">${C[s.t].l} · ${s.len}</div>`).join("")}</div>`;
+const title = (stints) => stints.map((s) => C[s.t].n).join(" → ");
+const warn = (plan) => plan.warnings.map((w) => `<p class="alert">Necesitas ${w.need} juegos de ${C[w.t].n.toLowerCase()} y solo hay ${SETS[w.t]}.</p>`).join("");
+
+function drawTyres(o, wear) {
+  const wetUsed = o.segs.some((s) => s.w !== "dry");
+  const list = wetUsed ? [2, 3, 4, 7, 8] : [2, 3, 4];
+  $("tyres").innerHTML = `<tr><th>Neumático</th><th>Por vuelta</th><th>Aguanta</th><th>Grados</th><th>Juegos</th></tr>` +
+    list.map((t) => `<tr><td><i class="dot ${C[t].k}"></i><b>${C[t].n}</b></td><td>${dec(wear[t])} %</td><td>${limitLaps(wear[t], o.floor)} v.</td><td>${C[t].temp}</td><td>${SETS[t]}</td></tr>`).join("");
+}
+
+/* casillas de solo lectura: se calculan solas con cada ajuste */
+function drawAuto(o, wear) {
+  const list = o.segs.some((s) => s.w !== "dry") ? [2, 3, 4, 7, 8] : [2, 3, 4];
+  $("auto").innerHTML = list.map((t) => `<div class="out ${C[t].k}"><span>${C[t].n}</span><b>${dec(wear[t])} %</b><small>por vuelta · ${Math.round((wear[t] / wear[2]) * 100)} % del blando</small></div>`).join("");
+}
+
+function drawPlans(o, plans) {
+  if (!plans.length) {
+    $("best").innerHTML = '<p class="alert">No hay forma de terminar sin bajar de esa salud con los juegos disponibles. Baja la salud mínima o el consumo.</p>';
+    $("others").innerHTML = "";
+    return;
+  }
+  const [best, ...rest] = plans;
+  let pits = best.stints.slice(0, -1).map((s) => s.to);
+  $("best").innerHTML = `<div class="plan"><div class="meta"><b>${title(best.stints)}</b><span>${best.stops ? plural(best.stops, "parada") : "sin paradas"}</span></div>${bar(best.stints)}</div>` + warn(best) +
+    `<div class="tblwrap"><table class="set"><tr><th>Neumático</th><th>Vueltas</th><th>Boxes</th><th>Salud</th></tr>` +
+    best.stints.map((s, i) => `<tr><td><i class="dot ${C[s.t].k}"></i>${C[s.t].n}</td><td>${s.from}–${s.to}</td><td>${i < pits.length ? `vuelta ${s.to}` : "meta"}</td><td>${Math.round(s.health)} %</td></tr>`).join("") + "</table></div>";
+  $("others").innerHTML = rest.length ? "<h3>Otras opciones</h3>" + rest.map((p) => {
+    const laps = p.stints.slice(0, -1).map((s) => s.to);
+    return `<div class="plan"><div class="meta"><b>${title(p.stints)}</b><span>${p.stops ? `${plural(p.stops, "parada")} (vuelta ${laps.join(", ")})` : "sin paradas"}</span></div>${bar(p.stints)}</div>${warn(p)}`;
+  }).join("") : "";
+}
+
+function drawAi(o, wear) {
+  const pos = (l) => (l / o.laps) * 100;
+  $("ai").innerHTML = [[true, "Puestos 1 a 12"], [false, "Puesto 13 atrás"]].map(([front, label]) => {
+    const a = aiGroup(o.laps, wear, o.segs, front);
+    const share = a.share.map(([n, v]) => `${plural(n, "parada")}: ${Math.round(v * 100)} %`).join(" · ");
+    const rows = a.windows.map((w, i) => `<div class="win"><span>Parada ${i + 1}</span><div class="track"><div class="w" style="left:${pos(w[0])}%;width:${pos(w[2] - w[0])}%"></div><div class="p" style="left:${pos(w[1])}%"></div><span class="lbl" style="${pos(w[2]) > 78 ? `right:${100 - pos(w[0])}%;margin-right:6px` : `left:${pos(w[2])}%`}">v. ${w[0] === w[2] ? w[0] : `${w[0]}–${w[2]}`}</span></div></div>`).join("");
+    return `<div class="aigroup"><div><b>${label}</b> <span class="note">${share}</span></div>${rows || '<div class="note">Lo normal es que no pare.</div>'}</div>`;
+  }).join("") + `<div class="win"><span></span><div class="axis">${[0, 0.25, 0.5, 0.75, 1].map((f) => `<span style="left:${f * 100}%">${Math.round(f * o.laps)}</span>`).join("")}</div></div>`;
+}
+
+let chart = null;
+function drawLife() {
+  if (!chart) return;
+  const { o, wear } = chart;
+  const svg = $("life"), W = Math.max(svg.parentElement.clientWidth - 36, 260), H = 300, L = 38, R = 12, T = 10, B = 28;
+  const wetUsed = o.segs.some((s) => s.w !== "dry");
+  const list = wetUsed ? [2, 3, 4, 7, 8] : [2, 3, 4];
+  const slowest = Math.max(...[2, 3, 4].map((t) => (100 - o.floor) / wear[t]));
+  const max = Math.max(5, Math.min(o.laps, Math.ceil(slowest * 1.15)));
+  const x = (l) => L + (l / max) * (W - L - R), y = (h) => T + ((100 - h) / 100) * (H - T - B);
+  let s = `<rect x="${L}" y="${y(59)}" width="${W - L - R}" height="${y(40) - y(59)}" fill="#ff1e1e" opacity=".16"/>`;
+  for (const h of [0, 25, 50, 75, 100]) s += `<line x1="${L}" x2="${W - R}" y1="${y(h)}" y2="${y(h)}" stroke="#30303a"/><text x="${L - 6}" y="${y(h) + 4}" text-anchor="end">${h}%</text>`;
+  for (let i = 0; i <= 4; i++) {
+    const lap = Math.round((max * i) / 4);
+    s += `<text x="${x(lap)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}">${i === 4 ? `${lap} vueltas` : lap}</text>`;
+  }
+  s += `<text x="${W - R - 4}" y="${y(59) - 5}" text-anchor="end">La IA para aquí</text>`;
+  for (const t of list) {
+    const end = Math.min(max, 100 / wear[t]);
+    s += `<line x1="${x(0)}" y1="${y(100)}" x2="${x(end)}" y2="${y(100 - end * wear[t])}" stroke="var(--${C[t].k})" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  s += `<line id="cross" y1="${T}" y2="${H - B}" stroke="#a3a3b0" stroke-dasharray="3 3" visibility="hidden"/>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  svg.setAttribute("height", H);
+  svg.innerHTML = s;
+  $("legend").innerHTML = list.map((t) => `<span class="${C[t].k}"><i></i>${C[t].n}</span>`).join("");
+  svg.onpointermove = (e) => {
+    const box = svg.getBoundingClientRect();
+    const lap = Math.max(0, Math.min(max, Math.round((((e.clientX - box.left) * (W / box.width) - L) / (W - L - R)) * max)));
+    const c = $("cross");
+    c.setAttribute("x1", x(lap)); c.setAttribute("x2", x(lap)); c.setAttribute("visibility", "visible");
+    const tip = $("tip");
+    tip.style.display = "block";
+    tip.innerHTML = `<b>Vuelta ${lap}</b><br>` + list.map((t) => `<i class="dot ${C[t].k}"></i>${C[t].n}: ${Math.round(Math.max(0, 100 - lap * wear[t]))} %`).join("<br>");
+    const host = svg.parentElement.getBoundingClientRect();
+    let left = e.clientX - host.left + 14;
+    if (left + 150 > host.width) left -= 175;
+    tip.style.left = `${Math.max(4, left)}px`;
+    tip.style.top = `${e.clientY - host.top - 20}px`;
+  };
+  svg.onpointerleave = () => { $("tip").style.display = "none"; const c = $("cross"); if (c) c.setAttribute("visibility", "hidden"); };
+}
+
+function update() {
+  const o = read();
+  const changing = $("change").value !== "";
+  $("w2nd").disabled = !changing;
+  const rain = o.track.rain;
+  $("trackinfo").textContent = `${o.track.laps} vueltas al 100 % · probabilidad de lluvia ${Math.round(rain * 100)} %` + (o.dist < 100 ? " · vueltas de carrera corta aproximadas" : "");
+  $("segments").textContent = o.segs.map((s) => `${WEATHER[s.w]}: vueltas ${s.from} a ${s.to}`).join(" · ");
+  const wear = wearRates(o.cons, o.diff, o.dist);
+  drawAuto(o, wear);
+  drawTyres(o, wear);
+  drawPlans(o, strategy({ laps: o.laps, wear, floor: o.floor, segs: o.segs }));
+  drawAi(o, wear);
+  chart = { o, wear };
+  drawLife();
+}
+
+$("circuit").innerHTML = TRACKS.map((t, i) => [t.name, i]).sort((a, b) => a[0].localeCompare(b[0], "es")).map(([name, i]) => `<option value="${i}">${name}</option>`).join("");
+$("circuit").value = String(TRACKS.findIndex((t) => t.name === "Canadá"));
+let timer;
+const later = () => { clearTimeout(timer); timer = setTimeout(update, 120); };
+["circuit", "dist"].forEach((id) => $(id).addEventListener("input", () => { autoLaps(); later(); }));
+["laps", "cons", "diff", "floor", "w1", "change", "w2nd"].forEach((id) => $(id).addEventListener("input", later));
+addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(drawLife, 150); });
+autoLaps();
+update();
+
+/* tablas fijas */
+$("difftable").innerHTML = "<tr><th>Diferencia</th><th>Blando</th><th>Medio</th><th>Duro</th></tr>" + [50, 75, 100, 125, 150].map((d) => `<tr class="${d === 100 ? "base" : ""}"><td>${d} %</td>` + [2, 3, 4].map((t) => { const v = (1 - 0.25 * (t - 2) * d / 100) * 100; return `<td class="${C[t].k}">${Math.round(v)} %<div class="meter"><i style="width:${v}%"></i></div></td>`; }).join("") + "</tr>").join("");
+$("constable").innerHTML = "<tr><th>Consumo</th><th>Blando</th><th>Medio</th><th>Duro</th></tr>" + [50, 80, 100, 125, 150].map((c) => { const w = wearRates(c, 100, 100); return `<tr class="${c === 80 ? "base" : ""}"><td>${c} %</td>` + [2, 3, 4].map((t) => `<td>${limitLaps(w[t], 40)} vueltas</td>`).join("") + "</tr>"; }).join("");
+const lo = 55, hi = 125, px = (v) => ((v - lo) / (hi - lo)) * 100;
+$("temps").innerHTML = [["Blando", "soft", 85, 109, 110], ["Medio", "medium", 91, 115, 116], ["Duro", "hard", 97, 121, 122], ["Intermedio", "inter", 70, 94], ["Lluvia", "wet", 60, 84]]
+  .map(([n, k, a, b, m]) => `<span>${n}</span><div class="track"><div class="r ${k}" style="left:${px(a)}%;width:${px(b) - px(a)}%">${a}–${b}</div>${m ? `<div class="m" style="left:${px(m)}%"></div>` : ""}</div>`).join("") +
+  `<span></span><div class="axis">${[55, 70, 85, 100, 115, 125].map((v) => `<span style="left:${px(v)}%">${v}°</span>`).join("")}</div>`;
+</script>
+</body>
+</html>
