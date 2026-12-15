@@ -9,6 +9,7 @@ export interface PublicPremiumFilters {
   rightEntityId: string;
   trendWindow: number;
   raceScope: "completed" | "all";
+  selectedDriverId: string;
 }
 
 interface PublicFiltersState {
@@ -22,7 +23,8 @@ const DEFAULT_FILTERS: PublicPremiumFilters = {
   leftEntityId: "",
   rightEntityId: "",
   trendWindow: 5,
-  raceScope: "completed"
+  raceScope: "completed",
+  selectedDriverId: ""
 };
 
 export const usePublicFiltersStore = create<PublicFiltersState>()(

@@ -12,7 +12,8 @@
     "install:all": "npm install && cd backend && npm install",
     "lint": "eslint .",
     "test:shared": "node --test \"shared/**/*.test.js\"",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:premium": "node --test src/utils/analytics/premium.test.ts src/utils/analytics/premium-sim.test.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

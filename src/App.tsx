@@ -61,6 +61,7 @@ const App = () => (
             <Route path="calendar" element={<PublicCalendar />} />
             <Route path="campeones" element={<PublicChampions />} />
             <Route path="premium" element={<PublicPremium />} />
+            <Route path="premium/:tab" element={<PublicPremium />} />
           </Route>
 
           <Route path="*" element={<NotFound />} />
