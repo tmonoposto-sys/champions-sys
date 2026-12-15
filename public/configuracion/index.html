@@ -356,7 +356,7 @@ function recommend(track, style, wet) {
   const d = DEMAND[track.name] ?? 0.5, st = STYLES[style];
   const r = {
     wing: 0.15 + d * 0.7 + st.wing + (wet ? 0.15 : 0),
-    brake: st.brake - (wet ? 0.04 : 0),
+    brake: st.brake - (wet ? 0.05 : 0),
     aero: 0.5,
     downforce: 2, power: 1,
     antispin: st.antispin + (wet ? 0.3 : 0) + (d >= 0.7 ? 0.05 : 0),
@@ -375,7 +375,7 @@ function recommend(track, style, wet) {
   if (g > 0.05) {
     if (free("antispin")) { r.antispin += g * 0.6; note("antispin", "Sube porque el torneo deja el agarre bajo."); }
     if (free("steer")) { r.steer -= g * 0.5; note("steer", "Algo menos de giro: con poco agarre el coche se cruza antes."); }
-    if (free("brake")) { r.brake -= 0.02; note("brake", "Un poco más adelante: con poco agarre, frenada más estable."); }
+    if (free("brake")) { r.brake -= 0.05; note("brake", "Un paso más hacia Front porque el torneo deja poco agarre."); }
   } else if (g < -0.05 && free("steer")) { r.steer += Math.min(0.2, -g * 0.4); note("steer", "Con más agarre del torneo puedes girar más."); }
   const a = gap("antispin");
   if (a > 0.05) {
@@ -387,7 +387,7 @@ function recommend(track, style, wet) {
   const w = gap("wing");
   if (w > 0.08) {
     if (free("grip")) { r.grip += 0.05; note("grip", "Un poco más: el torneo deja poco alerón."); }
-    if (free("brake")) { r.brake -= 0.02; note("brake", "Más adelante: con poco alerón, frenada más estable."); }
+    if (free("brake")) { r.brake -= 0.05; note("brake", "Un paso más hacia Front porque el torneo deja poco alerón."); }
   }
   for (const k in r) {
     const s = byId[k], step = s.step || 1;
@@ -398,7 +398,11 @@ function recommend(track, style, wet) {
 
 const why = {
   wing: (d, wet) => (d <= 0.3 ? "Pista de rectas largas: poco alerón para ganar punta." : d >= 0.7 ? "Muchas curvas lentas: el apoyo vale más que la punta." : "Trazado mixto: alerón intermedio.") + (wet ? " Con lluvia, algo más de apoyo." : ""),
-  brake: (d, wet) => (wet ? "Con lluvia, freno más adelante para no cruzar el coche." : "Ligeramente adelante para frenar estable."),
+  brake: (d, wet, r) => {
+    const g = G(byId.brake, r.brake);
+    const side = g < 0 ? "Hacia Front (más freno adelante): frenada más estable." : g > 0 ? "Hacia Rear (más freno atrás): el coche gira más al frenar, pero pide más control." : "Repartido por igual entre adelante y atrás.";
+    return side + (wet ? " Con lluvia, un paso más hacia Front." : "");
+  },
   aero: () => "Neutro: no se midió cuánto cambia. Pruébalo tú en entrenamiento.",
   legacy: (d, wet, r) => (r.legacy ? "El juego te corrige los derrapes y puedes ir más al límite. Si tu torneo no lo permite, márcalo como fijo." : "Física nueva: no te corrige y te deja usar el Aero Balance."),
   help: (d, wet, r) => (wet ? "Con lluvia, un punto más de ayuda." : "Según tu estilo.") + (r.legacy ? "" : " Sin modo arcade la ayuda no corrige la dirección."),
