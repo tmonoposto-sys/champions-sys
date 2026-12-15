@@ -152,6 +152,9 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 .range .mine{position:absolute;top:-5px;width:10px;height:18px;margin-left:-5px;border:2px solid var(--medium);border-radius:2px}
 .up{color:#4cd07d;font-weight:700}.down{color:#ff6b6b;font-weight:700}.ok{color:var(--muted)}
 .gamename{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.controls .field{display:flex;flex-direction:column;gap:6px}
+.controls label.lock{flex-direction:row;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.controls label.lock input{width:auto;accent-color:var(--red)}
 #tus label>span{color:var(--text);font-weight:600}
 #tus{margin:14px 0}#tus .controls{margin-top:8px}#tus small{font-size:11px;color:var(--muted)}
 .buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
@@ -190,7 +193,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
     <p class="note" id="ckind"></p>
     <p class="note" id="cstyletext"></p>
     <details id="tus" open><summary>Tus ajustes (escríbelos tal como los ves en el juego)</summary><div id="mine"></div>
-      <p class="note">Se guardan en este teléfono y van dentro del enlace para compartir.</p>
+      <p class="note">Se guardan en este teléfono y van dentro del enlace para compartir. Marca "Fijo por el torneo" en lo que no puedes cambiar: la calculadora lo respeta y ajusta el resto. Si organizas un torneo, deja puestos los valores fijos y comparte el enlace con tus pilotos.</p>
       <div class="buttons"><button type="button" id="share">Compartir mi configuración</button><button type="button" id="reset" class="ghost">Volver a los valores del juego</button></div><p class="note" id="shared" aria-live="polite"></p></details>
     <div class="keyline"><span><i style="width:18px;height:8px;background:var(--red)"></i>Recomendado</span><span><i style="width:10px;height:14px;border:2px solid var(--medium)"></i>Tu valor</span><span><i style="width:2px;height:14px;background:var(--muted)"></i>Por defecto del juego</span></div>
     <div id="cout" aria-live="polite"></div>
@@ -301,6 +304,7 @@ const GROUPS = [
 ];
 const MINE_IDS = GROUPS.flatMap(([, ids]) => ids);
 const mine = {};
+const fixed = new Set(); // ajustes que fija el torneo
 function loadMine() {
   const saved = (() => { try { return JSON.parse(localStorage.getItem("monoposto-ajustes-v2") || "{}"); } catch { return {}; } })();
   const hash = new URLSearchParams(location.hash.slice(1));
@@ -309,6 +313,8 @@ function loadMine() {
     if (fromHash !== null && fromHash !== "" && Number.isFinite(Number(fromHash))) mine[s.id] = fromG(s, fromHash);
     else mine[s.id] = Number.isFinite(saved[s.id]) ? clamp(saved[s.id], s) : s.def;
   }
+  const list = hash.has("fijos") ? hash.get("fijos") : (() => { try { return localStorage.getItem("monoposto-fijos") || ""; } catch { return ""; } })();
+  for (const k of list.split(",")) if (byId[k]) fixed.add(k);
   return hash;
 }
 
@@ -345,11 +351,34 @@ function recommend(track, style, wet) {
     accel: st.accel - (wet ? 0.1 : 0),
     brakep: st.brakep - (wet ? 0.1 : 0),
   };
+  /* Compensar lo que fija el torneo con los ajustes que quedan libres. */
+  const extra = {};
+  const free = (k) => !fixed.has(k);
+  const note = (k, text) => { extra[k] = (extra[k] ? extra[k] + " " : "") + text; };
+  const gap = (k) => (fixed.has(k) ? r[k] - mine[k] : 0); // > 0: el torneo lo deja por debajo de lo ideal
+  const g = gap("grip");
+  if (g > 0.05) {
+    if (free("antispin")) { r.antispin += g * 0.6; note("antispin", "Sube porque el torneo deja el agarre bajo."); }
+    if (free("steer")) { r.steer -= g * 0.5; note("steer", "Algo menos de giro: con poco agarre el coche se cruza antes."); }
+    if (free("brake")) { r.brake -= 0.02; note("brake", "Un poco más adelante: con poco agarre, frenada más estable."); }
+  } else if (g < -0.05 && free("steer")) { r.steer += Math.min(0.2, -g * 0.4); note("steer", "Con más agarre del torneo puedes girar más."); }
+  const a = gap("antispin");
+  if (a > 0.05) {
+    if (free("accel")) { r.accel -= a * 0.5; note("accel", "Más suave: el torneo deja poco antipatinaje."); }
+    if (free("grip")) { r.grip += a * 0.3; note("grip", "Algo más de agarre para compensar el poco antipatinaje."); }
+  }
+  const df = gap("downforce");
+  if (df > 0.05 && free("wing")) { r.wing += (df / 1.5) * 0.25; note("wing", "Más alerón: el torneo limita la carga aerodinámica."); }
+  const w = gap("wing");
+  if (w > 0.08) {
+    if (free("grip")) { r.grip += 0.05; note("grip", "Un poco más: el torneo deja poco alerón."); }
+    if (free("brake")) { r.brake -= 0.02; note("brake", "Más adelante: con poco alerón, frenada más estable."); }
+  }
   for (const k in r) {
     const s = byId[k], step = s.step || 1;
-    r[k] = fromG(s, Math.round(G(s, clamp(r[k], s)) / step) * step); // múltiplo del paso del juego
+    r[k] = fixed.has(k) ? mine[k] : fromG(s, Math.round(G(s, clamp(r[k], s)) / step) * step); // múltiplo del paso del juego
   }
-  return { d, r };
+  return { d, r, extra };
 }
 
 const why = {
@@ -383,32 +412,33 @@ function drawGuide() {
 
 function drawCalc() {
   const track = TRACKS[+$("ctrack").value], style = $("cstyle").value, wet = $("cwet").value === "wet";
-  const { d, r } = recommend(track, style, wet);
+  const { d, r, extra } = recommend(track, style, wet);
   $("ckind").textContent = `${track.name}: trazado ${KIND(d)} · ${track.laps} vueltas al 100 % · lluvia ${Math.round(track.rain * 100)} %`;
   $("cstyletext").textContent = STYLES[style].text;
   const order = [["Configuración del coche", ["wing", "brake", "aero"]], ["Avanzado", ["downforce", "power", "antispin", "grip"]], ["Controles", ["steer", "accel", "brakep"]]];
   $("cout").innerHTML = order.map(([group, ids]) => `<h3>${group}</h3><div class="tblwrap"><table class="set calc"><tr><th>Ajuste</th><th>Recomendado</th><th>Tu valor</th><th>Por qué</th></tr>` +
     ids.map((k) => {
       const s = byId[k], diff = G(s, r[k]) - G(s, mine[k]);
-      const tag = Math.abs(diff) < 5 ? '<span class="ok">igual</span>' : diff > 0 ? '<span class="up">▲ subir</span>' : '<span class="down">▼ bajar</span>';
-      return `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small></td><td class="num big">${show(s, r[k])}${bar(s, r[k], mine[k])}</td><td class="num">${show(s, mine[k])} ${tag}</td><td>${why[k](d, wet)}</td></tr>`;
+      const tag = fixed.has(k) ? '<span class="ok">fijo</span>' : Math.abs(diff) < 5 ? '<span class="ok">igual</span>' : diff > 0 ? '<span class="up">▲ subir</span>' : '<span class="down">▼ bajar</span>';
+      return `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small></td><td class="num big">${show(s, r[k])}${bar(s, r[k], mine[k])}</td><td class="num">${show(s, mine[k])} ${tag}</td><td>${fixed.has(k) ? "Lo fija el torneo." : why[k](d, wet) + (extra[k] ? ` <b>${extra[k]}</b>` : "")}</td></tr>`;
     }).join("") + "</table></div>").join("");
 }
 
 function drawInputs() {
   $("mine").innerHTML = GROUPS.map(([g, ids]) => `<h3>${g}</h3><div class="controls">` + ids.map((k) => {
     const s = byId[k];
-    return `<label for="in-${k}"><span>${s.name}<small class="gamename">${s.ui}</small></span><input id="in-${k}" data-id="${k}" type="number" inputmode="numeric" min="${G(s, s.min)}" max="${G(s, s.max)}" step="${s.step || 1}" value="${G(s, mine[k])}"><small>${show(s, s.min)} a ${show(s, s.max)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}${s.step ? `, de ${s.step} en ${s.step}` : ""}</small></label>`;
+    return `<div class="field"><label for="in-${k}"><span>${s.name}<small class="gamename">${s.ui}</small></span><input id="in-${k}" data-id="${k}" type="number" inputmode="numeric" min="${G(s, s.min)}" max="${G(s, s.max)}" step="${s.step || 1}" value="${G(s, mine[k])}"><small>${show(s, s.min)} a ${show(s, s.max)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}${s.step ? `, de ${s.step} en ${s.step}` : ""}</small></label><label class="lock"><input type="checkbox" data-fix="${k}" ${fixed.has(k) ? "checked" : ""}> Fijo por el torneo</label></div>`;
   }).join("") + "</div>").join("");
 }
 function shareUrl() {
   const p = new URLSearchParams({ c: TRACKS[+$("ctrack").value].name, e: $("cstyle").value, l: $("cwet").value });
   for (const k of MINE_IDS) p.set(k, G(byId[k], mine[k]));
+  if (fixed.size) p.set("fijos", [...fixed].join(","));
   return `${location.origin}${location.pathname}#${p}`;
 }
 function refresh() {
   history.replaceState(null, "", shareUrl());
-  try { localStorage.setItem("monoposto-ajustes-v2", JSON.stringify(mine)); } catch {}
+  try { localStorage.setItem("monoposto-ajustes-v2", JSON.stringify(mine)); localStorage.setItem("monoposto-fijos", [...fixed].join(",")); } catch {}
   drawGuide();
   drawCalc();
 }
@@ -420,13 +450,18 @@ $("ctrack").value = String(wanted >= 0 ? wanted : TRACKS.findIndex((t) => t.name
 if (STYLES[hash.get("e")]) $("cstyle").value = hash.get("e");
 if (["dry", "wet"].includes(hash.get("l"))) $("cwet").value = hash.get("l");
 drawInputs();
+$("mine").addEventListener("change", (e) => {
+  const k = e.target.dataset.fix; if (!k) return;
+  if (e.target.checked) fixed.add(k); else fixed.delete(k);
+  refresh();
+});
 $("mine").addEventListener("input", (e) => {
   const k = e.target.dataset.id;
   if (!k || e.target.value === "" || !Number.isFinite(Number(e.target.value))) return;
   mine[k] = fromG(byId[k], e.target.value);
   refresh();
 });
-$("reset").addEventListener("click", () => { for (const s of SETTINGS) mine[s.id] = s.def; drawInputs(); refresh(); });
+$("reset").addEventListener("click", () => { for (const s of SETTINGS) mine[s.id] = s.def; fixed.clear(); drawInputs(); refresh(); });
 $("share").addEventListener("click", async () => {
   const url = shareUrl();
   try { if (navigator.share) await navigator.share({ title: "Mi configuración de Monoposto", url }); else { await navigator.clipboard.writeText(url); $("shared").textContent = "Enlace copiado."; } }
