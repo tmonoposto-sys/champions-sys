@@ -94,3 +94,71 @@ test('sin temporada en curso responde 409', async () => {
     await server.stop();
   }
 });
+
+test('el admin guarda el máximo junto a los fijos y se devuelve en seasons/list', async () => {
+  const { server, code } = await startWithChampionship();
+  try {
+    const res = await server.post('/seasons/setFixedSetup', {
+      code, username: 'admin', fixedSetup: VALID, maxSetup: { help: 1 },
+    });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { success: true, fixedSetup: VALID, maxSetup: { help: 1 } });
+
+    const list = await server.post('/seasons/list', { code });
+    const active = list.body.find((s) => s.status === 'active');
+    assert.deepEqual(active.maxSetup, { help: 1 });
+  } finally {
+    await server.stop();
+  }
+});
+
+test('guardar sin maxSetup conserva el máximo guardado', async () => {
+  const { server, code } = await startWithChampionship();
+  try {
+    await server.post('/seasons/setFixedSetup', { code, username: 'admin', fixedSetup: VALID, maxSetup: { help: 1 } });
+
+    const res = await server.post('/seasons/setFixedSetup', { code, username: 'admin', fixedSetup: VALID });
+    assert.equal(res.status, 200);
+    assert.deepEqual(res.body, { success: true, fixedSetup: VALID });
+
+    const list = await server.post('/seasons/list', { code });
+    const active = list.body.find((s) => s.status === 'active');
+    assert.deepEqual(active.maxSetup, { help: 1 });
+  } finally {
+    await server.stop();
+  }
+});
+
+test('un mismo ajuste en fijos y máximos recibe 400 y no se guarda nada', async () => {
+  const { server, code } = await startWithChampionship();
+  try {
+    const res = await server.post('/seasons/setFixedSetup', {
+      code, username: 'admin', fixedSetup: VALID, maxSetup: { grip: 80 },
+    });
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /no puede ser fijo y tener máximo a la vez/);
+
+    const season = await server.db.collection('seasons').findOne({ championshipCode: code, status: 'active' });
+    assert.equal(season.fixedSetup, undefined);
+    assert.equal(season.maxSetup, undefined);
+  } finally {
+    await server.stop();
+  }
+});
+
+test('un máximo fuera de rango (help: 9) recibe 400 y no se guarda nada', async () => {
+  const { server, code } = await startWithChampionship();
+  try {
+    const res = await server.post('/seasons/setFixedSetup', {
+      code, username: 'admin', fixedSetup: VALID, maxSetup: { help: 9 },
+    });
+    assert.equal(res.status, 400);
+    assert.match(res.body.error, /Ayuda de conducción/);
+
+    const season = await server.db.collection('seasons').findOne({ championshipCode: code, status: 'active' });
+    assert.equal(season.fixedSetup, undefined);
+    assert.equal(season.maxSetup, undefined);
+  } finally {
+    await server.stop();
+  }
+});

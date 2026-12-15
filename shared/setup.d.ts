@@ -28,6 +28,7 @@ export interface Style {
   steer: number;
   accel: number;
   brakep: number;
+  brakeeff: number;
   text: string;
 }
 
@@ -49,6 +50,7 @@ export const SETTINGS: Setting[];
 export const byId: Record<string, Setting>;
 export const GROUPS: [string, string[]][];
 export const MINE_IDS: string[];
+export const CALC_ORDER: [string, string[]][];
 export const DEMAND: Record<string, number>;
 export const STYLES: Record<string, Style>;
 
@@ -63,7 +65,8 @@ export function recommend(
   style: string,
   wet: boolean,
   mine?: Record<string, number>,
-  fixed?: Iterable<string>
+  fixed?: Iterable<string>,
+  max?: Record<string, number>
 ): Recommendation;
 export function why(id: string, d: number, wet: boolean, r?: Record<string, number>): string;
 export function encodeShare(
@@ -74,4 +77,8 @@ export function encodeShare(
 export function decodeShare(params?: string | URLSearchParams): SharedSetup;
 export function validateFixedSetup(
   input: unknown
+): { ok: true; value: Record<string, number> } | { ok: false; error: string };
+export function validateMaxSetup(
+  input: unknown,
+  fixed?: Record<string, number> | Iterable<string>
 ): { ok: true; value: Record<string, number> } | { ok: false; error: string };

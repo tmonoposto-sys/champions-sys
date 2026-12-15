@@ -1,7 +1,7 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
 import { buildStandings, isTiedForFirst, isRaceCompleted } from '../../../shared/scoring.js';
-import { validateFixedSetup } from '../../../shared/setup.js';
+import { validateFixedSetup, validateMaxSetup } from '../../../shared/setup.js';
 import { seasonIdOf, handleError, ensureFirstSeason } from '../lib/seasons.js';
 
 // Datos de una temporada con los ids como texto (así llegan a la lógica compartida).
@@ -52,6 +52,7 @@ export const listSeasons = async (req, res) => {
       constructorChampion: season.constructorChampion ?? null,
       closedAt: season.closedAt ?? null,
       fixedSetup: season.fixedSetup ?? {},
+      maxSetup: season.maxSetup ?? {},
     })));
   } catch (error) {
     handleError(res, error, 'Error listando temporadas:');
@@ -310,10 +311,11 @@ export const setRegistration = async (req, res) => {
   }
 };
 
-// Guarda los ajustes de coche que el torneo fija para todos los pilotos de la temporada en curso.
+// Guarda los ajustes de coche que el torneo fija para todos los pilotos de la temporada en curso,
+// y, si se envían, los máximos permitidos. Sin maxSetup en el cuerpo, el máximo guardado no cambia.
 export const setFixedSetup = async (req, res) => {
   try {
-    const { code, username, fixedSetup } = req.body;
+    const { code, username, fixedSetup, maxSetup } = req.body;
     if (!code || !username) {
       return res.status(400).json({ error: 'Código y usuario son requeridos' });
     }
@@ -321,6 +323,11 @@ export const setFixedSetup = async (req, res) => {
     const checked = validateFixedSetup(fixedSetup);
     if (!checked.ok) {
       return res.status(400).json({ error: checked.error });
+    }
+
+    const checkedMax = maxSetup === undefined ? null : validateMaxSetup(maxSetup, checked.value);
+    if (checkedMax && !checkedMax.ok) {
+      return res.status(400).json({ error: checkedMax.error });
     }
 
     const db = getDB();
@@ -333,8 +340,11 @@ export const setFixedSetup = async (req, res) => {
       return res.status(409).json({ error: 'No hay una temporada en curso' });
     }
 
-    await db.collection('seasons').updateOne({ _id: season._id }, { $set: { fixedSetup: checked.value } });
-    res.json({ success: true, fixedSetup: checked.value });
+    const $set = { fixedSetup: checked.value };
+    if (checkedMax) $set.maxSetup = checkedMax.value;
+    await db.collection('seasons').updateOne({ _id: season._id }, { $set });
+    if (!checkedMax) return res.json({ success: true, fixedSetup: checked.value });
+    res.json({ success: true, fixedSetup: checked.value, maxSetup: checkedMax.value });
   } catch (error) {
     handleError(res, error, 'Error guardando ajustes fijos:');
   }

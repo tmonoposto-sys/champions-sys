@@ -13,12 +13,14 @@ import {
   encodeShare,
   decodeShare,
   validateFixedSetup,
+  validateMaxSetup,
+  CALC_ORDER,
 } from './setup.js';
 
 const TRACKS = Object.keys(DEMAND);
 const STYLE_NAMES = Object.keys(STYLES);
 
-test('hay 36 trazados, 4 estilos y todo el grid tiene 3456 valores', () => {
+test('hay 36 trazados, 4 estilos y todo el grid tiene 3744 valores', () => {
   assert.equal(TRACKS.length, 36);
   assert.equal(STYLE_NAMES.length, 4);
 });
@@ -41,7 +43,7 @@ test('cada recomendación está en rango y es múltiplo del paso del juego', () 
     }
   }
   assert.deepEqual(errors, []);
-  assert.equal(checked, 3456);
+  assert.equal(checked, 3744);
 });
 
 test('el texto del balance de frenos sigue el signo de G(brake)', () => {
@@ -182,4 +184,105 @@ test('validateFixedSetup rechaza algo que no es un objeto plano', () => {
   assert.equal(validateFixedSetup(null).ok, false);
   assert.equal(validateFixedSetup([]).ok, false);
   assert.equal(validateFixedSetup('grip').ok, false);
+});
+
+test('CALC_ORDER tiene cada ajuste recomendado, con número y motivo para todo trazado, estilo y lluvia', () => {
+  const ids = CALC_ORDER.flatMap(([, list]) => list);
+  assert.equal(new Set(ids).size, ids.length);
+  const errors = [];
+  for (const track of TRACKS) {
+    for (const style of STYLE_NAMES) {
+      for (const wet of [false, true]) {
+        const { d, r } = recommend(track, style, wet, defaults(), []);
+        const where = `${track}/${style}/${wet}`;
+        for (const id of ids) {
+          if (typeof r[id] !== 'number' || Number.isNaN(r[id])) errors.push(`${where} ${id} sin valor numérico`);
+          if (!why(id, d, wet, r)) errors.push(`${where} ${id} sin motivo`);
+        }
+        for (const id of Object.keys(r)) {
+          if (!ids.includes(id)) errors.push(`${where} ${id} recomendado pero fuera de CALC_ORDER`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(errors, []);
+});
+
+test('la eficiencia de frenos recomendada sube con el estilo y baja con lluvia', () => {
+  const expected = {
+    conservador: [120, 110], equilibrado: [130, 120], agresivo: [140, 130], goat: [150, 140],
+  };
+  for (const track of TRACKS) {
+    for (const [style, [dry, wet]] of Object.entries(expected)) {
+      const seco = recommend(track, style, false, defaults(), []).r.brakeeff;
+      const lluvia = recommend(track, style, true, defaults(), []).r.brakeeff;
+      assert.equal(G(byId.brakeeff, seco), dry, `${track}/${style} seco`);
+      assert.equal(G(byId.brakeeff, lluvia), wet, `${track}/${style} lluvia`);
+    }
+  }
+});
+
+test('con la eficiencia de frenos fijada en 100 el freno sube un poco por compensación', () => {
+  const base = recommend('Canadá', 'equilibrado', false, defaults(), []);
+  const mine = defaults();
+  mine.brakeeff = 1;
+  const fixed = recommend('Canadá', 'equilibrado', false, mine, ['brakeeff']);
+
+  assert.equal(fixed.r.brakeeff, 1);
+  assert.ok(G(byId.brakep, fixed.r.brakep) > G(byId.brakep, base.r.brakep));
+  assert.ok(fixed.extra.brakep.includes('Algo más: el torneo limita la eficiencia de frenos.'));
+  assert.equal(base.extra.brakep, undefined);
+});
+
+test('el máximo del torneo recorta la ayuda y lo explica', () => {
+  for (const [style, wet] of [['conservador', false], ['goat', false], ['equilibrado', true]]) {
+    const { r, extra } = recommend('Canadá', style, wet, defaults(), [], { help: 1 });
+    assert.equal(r.help, 1, `${style}/${wet}`);
+    assert.ok(extra.help.includes('Tu torneo permite como máximo Low.'), `${style}/${wet}`);
+  }
+});
+
+test('un máximo por encima de la recomendación no cambia nada', () => {
+  const { r, extra } = recommend('Canadá', 'conservador', false, defaults(), [], { help: 3 });
+  assert.equal(r.help, 2);
+  assert.equal(extra.help, undefined);
+});
+
+test('el máximo no se aplica a un ajuste fijado por el torneo', () => {
+  const mine = defaults();
+  mine.help = 2;
+  const { r, extra } = recommend('Canadá', 'conservador', false, mine, ['help'], { help: 1 });
+  assert.equal(r.help, 2);
+  assert.ok(!(extra.help ?? '').includes('máximo'));
+});
+
+test('sin máximos o con ids desconocidos la recomendación es la de siempre', () => {
+  const plain = recommend('Mónaco', 'agresivo', true, defaults(), ['grip']);
+  assert.deepEqual(recommend('Mónaco', 'agresivo', true, defaults(), ['grip'], {}), plain);
+  assert.deepEqual(recommend('Mónaco', 'agresivo', true, defaults(), ['grip'], { nada: 1 }), plain);
+});
+
+test('validateMaxSetup acepta máximos válidos', () => {
+  const sample = { help: 1, grip: 80 };
+  assert.deepEqual(validateMaxSetup(sample), { ok: true, value: sample });
+  assert.deepEqual(validateMaxSetup({}), { ok: true, value: {} });
+});
+
+test('validateMaxSetup rechaza valores no válidos con los mismos mensajes que los fijos', () => {
+  const res = validateMaxSetup({ help: 9 });
+  assert.equal(res.ok, false);
+  assert.match(res.error, /Ayuda de conducción/);
+  assert.match(res.error, /entre 0 y 3/);
+  assert.equal(validateMaxSetup({ wing: 47 }).ok, false);
+  assert.equal(validateMaxSetup(null).ok, false);
+});
+
+test('validateMaxSetup no admite un ajuste que también está fijo', () => {
+  const res = validateMaxSetup({ grip: 80, help: 1 }, { grip: 50 });
+  assert.deepEqual(res, {
+    ok: false,
+    error: 'Agarre de neumáticos (grip) no puede ser fijo y tener máximo a la vez',
+  });
+  assert.equal(validateMaxSetup({ grip: 80 }, ['grip']).ok, false);
+  assert.equal(validateMaxSetup({ grip: 80 }, ['antispin']).ok, true);
 });

@@ -14,6 +14,9 @@ import { Loader2 } from "lucide-react";
 // Valores en unidades de juego (los que se ven en pantalla). Los ajustes con opts usan el índice de la opción.
 const rangeOf = (s: Setting) => (s.opts ? [0, s.opts.length - 1] : [G(s, s.min), G(s, s.max)]);
 
+// Solo los ajustes con más de dos opciones pueden ser un máximo (hoy, la ayuda de conducción).
+const isCappable = (s: Setting) => Boolean(s.opts && s.opts.length > 2);
+
 const SECTIONS: [string, Setting[]][] = [
   ...GROUPS.map(([title, ids]): [string, Setting[]] => [title, ids.map((id) => byId[id])]),
   ["IA", SETTINGS.filter((s) => !s.car)],
@@ -26,18 +29,24 @@ const FixedSetupCard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
+  // Permitir también los niveles menores: la fila se guarda en maxSetup en vez de fixedSetup.
+  const [capped, setCapped] = useState<Record<string, boolean>>({});
   const [values, setValues] = useState<Record<string, string>>({});
 
   // Rellena las filas con lo guardado; lo que no está fijado muestra el valor por defecto.
-  const applySaved = (fixed: Record<string, number>) => {
+  const applySaved = (fixed: Record<string, number>, max: Record<string, number>) => {
     const nextChecked: Record<string, boolean> = {};
+    const nextCapped: Record<string, boolean> = {};
     const nextValues: Record<string, string> = {};
     for (const s of SETTINGS) {
-      const isFixed = fixed[s.id] !== undefined;
+      const isMax = max[s.id] !== undefined;
+      const isFixed = fixed[s.id] !== undefined || isMax;
       nextChecked[s.id] = isFixed;
-      nextValues[s.id] = String(isFixed ? fixed[s.id] : G(s, s.def));
+      nextCapped[s.id] = isMax;
+      nextValues[s.id] = String(isFixed ? (isMax ? max[s.id] : fixed[s.id]) : G(s, s.def));
     }
     setChecked(nextChecked);
+    setCapped(nextCapped);
     setValues(nextValues);
   };
 
@@ -50,7 +59,7 @@ const FixedSetupCard: React.FC = () => {
     }
     const active = (result.data ?? []).find((s) => s.status === "active") ?? null;
     setSeason(active);
-    applySaved(active?.fixedSetup ?? {});
+    applySaved(active?.fixedSetup ?? {}, active?.maxSetup ?? {});
     setLoading(false);
   };
 
@@ -58,57 +67,68 @@ const FixedSetupCard: React.FC = () => {
     load();
   }, [championship]);
 
-  // Convierte las filas marcadas en { id: valor } y valida los rangos.
-  const buildFixed = (): { fixed: Record<string, number>; error?: string } => {
+  // Convierte las filas marcadas en { id: valor } (fijos y máximos) y valida los rangos.
+  const buildSetup = (): { fixed: Record<string, number>; max: Record<string, number>; error?: string } => {
     const fixed: Record<string, number> = {};
+    const max: Record<string, number> = {};
     for (const s of SETTINGS) {
       if (!checked[s.id]) continue;
       const raw = values[s.id]?.trim() ?? "";
       const n = Number(raw);
       if (raw === "" || !Number.isFinite(n)) {
-        return { fixed, error: `Valor no válido en "${s.name}".` };
+        return { fixed, max, error: `Valor no válido en "${s.name}".` };
       }
       const [lo, hi] = rangeOf(s);
       const value = s.opts ? Math.round(n) : n;
       if (value < lo || value > hi) {
-        return { fixed, error: `${s.name}: el valor debe estar entre ${lo} y ${hi}.` };
+        return { fixed, max, error: `${s.name}: el valor debe estar entre ${lo} y ${hi}.` };
       }
-      fixed[s.id] = value;
+      if (isCappable(s) && capped[s.id]) max[s.id] = value;
+      else fixed[s.id] = value;
     }
-    return { fixed };
+    return { fixed, max };
   };
 
-  const save = async (fixed: Record<string, number>) => {
+  const save = async (fixed: Record<string, number>, max: Record<string, number>) => {
     if (!championship || !username || !season) return;
     setWorking(true);
-    const result = await setFixedSetup(championship.code, username, fixed);
+    const result = await setFixedSetup(championship.code, username, fixed, max);
     setWorking(false);
 
     if (result.error) {
       toast({ title: "No se pudo guardar", description: result.error, variant: "destructive" });
       return;
     }
-    const saved = result.data?.fixedSetup ?? fixed;
-    setSeason({ ...season, fixedSetup: saved });
-    applySaved(saved);
-    toast({ title: "Configuración fija guardada", description: `${Object.keys(saved).length} ajustes fijos` });
+    const savedFixed = result.data?.fixedSetup ?? fixed;
+    const savedMax = result.data?.maxSetup ?? max;
+    setSeason({ ...season, fixedSetup: savedFixed, maxSetup: savedMax });
+    applySaved(savedFixed, savedMax);
+    toast({
+      title: "Configuración fija guardada",
+      description: `${Object.keys(savedFixed).length + Object.keys(savedMax).length} ajustes fijos`,
+    });
   };
 
   const handleSave = () => {
-    const { fixed, error } = buildFixed();
+    const { fixed, max, error } = buildSetup();
     if (error) {
       toast({ title: "No se pudo guardar", description: error, variant: "destructive" });
       return;
     }
-    save(fixed);
+    save(fixed, max);
   };
 
-  const handleClear = () => save({});
+  const handleClear = () => save({}, {});
 
   const setValue = (id: string, value: string) => setValues((prev) => ({ ...prev, [id]: value }));
-  const setFixed = (id: string, isChecked: boolean) => setChecked((prev) => ({ ...prev, [id]: isChecked }));
+  const setFixed = (id: string, isChecked: boolean) => {
+    setChecked((prev) => ({ ...prev, [id]: isChecked }));
+    // Sin "Fijar" no hay tope que guardar.
+    if (!isChecked) setCapped((prev) => ({ ...prev, [id]: false }));
+  };
+  const setCap = (id: string, isCapped: boolean) => setCapped((prev) => ({ ...prev, [id]: isCapped }));
 
-  const fixedCount = Object.keys(season?.fixedSetup ?? {}).length;
+  const fixedCount = Object.keys(season?.fixedSetup ?? {}).length + Object.keys(season?.maxSetup ?? {}).length;
 
   if (loading) {
     return (
@@ -138,7 +158,7 @@ const FixedSetupCard: React.FC = () => {
       <CardHeader>
         <CardTitle className="text-base">Configuración fija del torneo</CardTitle>
         <CardDescription>
-          Marca los ajustes que todos los pilotos deben usar en esta temporada. En Premium → Configuración aparecerán como fijos y no se podrán cambiar.
+          Marca los ajustes que todos los pilotos deben usar en esta temporada. En Premium → Configuración aparecerán como fijos y no se podrán cambiar. En la ayuda de conducción puedes permitir también los niveles menores.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -147,8 +167,11 @@ const FixedSetupCard: React.FC = () => {
             <h3 className="text-sm font-semibold">{title}</h3>
             {settings.map((s) => {
               const isChecked = Boolean(checked[s.id]);
+              const canCap = isCappable(s);
+              const isCapped = canCap && Boolean(capped[s.id]);
               const [lo, hi] = rangeOf(s);
               const fieldId = `fixed-${s.id}`;
+              const capId = `max-${s.id}`;
               return (
                 <div key={s.id} className="flex flex-col gap-2 rounded-md border p-3 sm:flex-row sm:items-center sm:gap-4">
                   <div className="flex min-h-12 shrink-0 items-center gap-2">
@@ -188,6 +211,22 @@ const FixedSetupCard: React.FC = () => {
                         />
                         <p className="mt-1 text-xs text-muted-foreground">Entre {lo} y {hi}</p>
                       </>
+                    )}
+                    {canCap && (
+                      <div className="mt-2 flex min-h-12 items-center gap-2">
+                        <Checkbox
+                          id={capId}
+                          checked={isCapped}
+                          disabled={!isChecked}
+                          onCheckedChange={(c) => setCap(s.id, c === true)}
+                        />
+                        <Label
+                          htmlFor={capId}
+                          className={`text-sm ${isChecked ? "cursor-pointer" : "text-muted-foreground"}`}
+                        >
+                          Permitir también los niveles menores
+                        </Label>
+                      </div>
                     )}
                   </div>
                 </div>

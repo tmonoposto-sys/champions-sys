@@ -5,6 +5,7 @@ import { listSeasons } from "@/services/api";
 import type { SeasonSummary } from "@/services/api";
 import { Panel } from "./components";
 import {
+  CALC_ORDER,
   KIND,
   MINE_IDS,
   SETTINGS,
@@ -42,14 +43,6 @@ const WEATHER_OPTIONS: [string, string][] = [
   ["wet", "Lluvia"],
 ];
 
-// Orden de la tabla de recomendaciones (mismo que la página estática).
-const CALC_ORDER: [string, string[]][] = [
-  ["Configuración del coche", ["wing", "brake", "aero"]],
-  ["Avanzado", ["downforce", "power", "antispin", "grip"]],
-  ["Controles", ["steer", "accel", "brakep"]],
-  ["Jugabilidad", ["legacy", "help"]],
-];
-
 const TRACKS = [...GAME_TRACKS].sort((a, b) => a.name.localeCompare(b.name, "es"));
 
 // Claves que la página escribe en la URL; el resto de parámetros (p. ej. season) se conservan.
@@ -68,13 +61,19 @@ function isSettingId(key: string): boolean {
   return Object.prototype.hasOwnProperty.call(byId, key);
 }
 
-/* Ajustes fijados por el torneo en la temporada elegida (?season=<id>, o la activa), en unidades internas. */
-function tournamentFixedFrom(seasons: SeasonWithSetup[], seasonParam: string | null): Mine {
+/* Ajustes del torneo en la temporada elegida (?season=<id>, o la activa), en unidades internas.
+   field: "fixedSetup" (fijos) o "maxSetup" (máximos). skip: ids que se ignoran. */
+function tournamentSettingsFrom(
+  seasons: SeasonWithSetup[],
+  seasonParam: string | null,
+  field: "fixedSetup" | "maxSetup",
+  skip: Set<string> = new Set(),
+): Mine {
   const byParam = seasonParam ? seasons.find((s) => s.id === seasonParam) : undefined;
   const season = byParam ?? seasons.find((s) => s.status === "active");
   const out: Mine = {};
-  for (const [id, value] of Object.entries(season?.fixedSetup ?? {})) {
-    if (!isSettingId(id) || typeof value !== "number" || !Number.isFinite(value)) continue;
+  for (const [id, value] of Object.entries(season?.[field] ?? {})) {
+    if (!isSettingId(id) || skip.has(id) || typeof value !== "number" || !Number.isFinite(value)) continue;
     const s = byId[id];
     out[id] = clampSetting(fromG(s, value), s);
   }
@@ -337,6 +336,7 @@ function SettingField({
   onSelect,
   onBlur,
   onFixed,
+  max,
 }: {
   s: Setting;
   mine: number;
@@ -347,9 +347,12 @@ function SettingField({
   onSelect: (index: number) => void;
   onBlur: () => void;
   onFixed: (checked: boolean) => void;
+  // Máximo del torneo en unidades internas: el piloto puede elegir hasta él.
+  max?: number;
 }) {
   const id = `in-${s.id}`;
   const step = s.step || 1;
+  const effMax = max ?? s.max;
   return (
     <div className="flex flex-col gap-2 rounded-md border border-border bg-background p-3">
       <label htmlFor={id} className="flex flex-col">
@@ -364,11 +367,13 @@ function SettingField({
           disabled={isTournament}
           onChange={(e) => onSelect(Number(e.target.value))}
         >
-          {s.opts.map((o, i) => (
-            <option key={o} value={i}>
-              {o}
-            </option>
-          ))}
+          {s.opts.map((o, i) =>
+            max === undefined || i <= max ? (
+              <option key={o} value={i}>
+                {o}
+              </option>
+            ) : null,
+          )}
         </select>
       ) : (
         <>
@@ -378,7 +383,7 @@ function SettingField({
             inputMode="numeric"
             className="h-12 w-full rounded-md border border-border bg-background px-3 text-base tabular-nums text-white"
             min={G(s, s.min)}
-            max={G(s, s.max)}
+            max={G(s, effMax)}
             step={step}
             value={(isTournament ? undefined : draft) ?? String(G(s, mine))}
             disabled={isTournament}
@@ -386,9 +391,17 @@ function SettingField({
             onBlur={onBlur}
           />
           <small className="text-xs text-muted-foreground">
-            {`${show(s, s.min)} a ${show(s, s.max)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}${s.step ? `, de ${s.step} en ${s.step}` : ""}`}
+            {`${show(s, s.min)} a ${show(s, effMax)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}${s.step ? `, de ${s.step} en ${s.step}` : ""}`}
           </small>
         </>
+      )}
+      {max !== undefined && (
+        <span
+          className="self-start rounded-sm border px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide"
+          style={{ borderColor: YELLOW, color: YELLOW }}
+        >
+          {`Máximo de tu torneo: ${show(s, max)}`}
+        </span>
       )}
       {isTournament ? (
         <span
@@ -428,17 +441,28 @@ export default function Configuracion() {
 
   // Ajustes que fija el torneo: pisan los valores del piloto, pero nunca se guardan en mine/fixed.
   const seasonParam = searchParams.get("season");
-  const tournamentFixed = useMemo(() => tournamentFixedFrom(seasons, seasonParam), [seasons, seasonParam]);
+  const tournamentFixed = useMemo(() => tournamentSettingsFrom(seasons, seasonParam, "fixedSetup"), [seasons, seasonParam]);
   const tournamentIds = useMemo(() => Object.keys(tournamentFixed), [tournamentFixed]);
   const tournamentSet = useMemo(() => new Set(tournamentIds), [tournamentIds]);
-  const effectiveMine = useMemo<Mine>(() => ({ ...mine, ...tournamentFixed }), [mine, tournamentFixed]);
+  // Máximos del torneo: un id que ya está fijo no tiene tope aparte.
+  const tournamentMax = useMemo(
+    () => tournamentSettingsFrom(seasons, seasonParam, "maxSetup", tournamentSet),
+    [seasons, seasonParam, tournamentSet],
+  );
+  const tournamentMaxIds = useMemo(() => Object.keys(tournamentMax), [tournamentMax]);
+  // El tope recorta el valor del piloto solo al calcular: mine, localStorage y el enlace no cambian.
+  const effectiveMine = useMemo<Mine>(() => {
+    const out: Mine = { ...mine, ...tournamentFixed };
+    for (const [id, max] of Object.entries(tournamentMax)) out[id] = Math.min(out[id], max);
+    return out;
+  }, [mine, tournamentFixed, tournamentMax]);
   const allFixed = useMemo(() => new Set([...fixed, ...tournamentIds]), [fixed, tournamentIds]);
 
   const wet = weather === "wet";
   const trackInfo = useMemo(() => gameTrackByName(track) ?? TRACKS[0], [track]);
   const rec = useMemo(
-    () => recommend(track, style, wet, effectiveMine, allFixed),
-    [track, style, wet, effectiveMine, allFixed],
+    () => recommend(track, style, wet, effectiveMine, allFixed, tournamentMax),
+    [track, style, wet, effectiveMine, allFixed, tournamentMax],
   );
 
   // Temporadas del campeonato (si falla, no hay ajustes de torneo).
@@ -532,10 +556,13 @@ export default function Configuracion() {
         </p>
       </header>
 
-      {tournamentIds.length > 0 && (
+      {tournamentIds.length + tournamentMaxIds.length > 0 && (
         <Panel title="Tu torneo fija estos ajustes">
           <p className="text-sm font-semibold text-white">
-            {tournamentIds.map((id) => `${byId[id].name} ${show(byId[id], tournamentFixed[id])}`).join(" · ")}
+            {[
+              ...tournamentIds.map((id) => `${byId[id].name} ${show(byId[id], tournamentFixed[id])}`),
+              ...tournamentMaxIds.map((id) => `${byId[id].name}: máximo ${show(byId[id], tournamentMax[id])}`),
+            ].join(" · ")}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">Los eligió el administrador del torneo para esta temporada.</p>
         </Panel>
@@ -611,6 +638,7 @@ export default function Configuracion() {
                         mine={effectiveMine[id]}
                         isFixed={fixed.has(id)}
                         isTournament={tournamentSet.has(id)}
+                        max={tournamentMax[id]}
                         draft={drafts[id]}
                         onNumber={(raw) => {
                           setDrafts((prev) => ({ ...prev, [id]: raw }));
@@ -675,6 +703,10 @@ export default function Configuracion() {
             <CalcTable ids={ids} rec={rec} mine={effectiveMine} fixed={allFixed} tournament={tournamentSet} wet={wet} />
           </section>
         ))}
+
+        <p className="mt-6 text-sm text-muted-foreground">
+          Daños, ajustes eléctricos, rebufo y consumo no llevan recomendación: se aplican a todos los coches y los decide quien organiza la carrera.
+        </p>
       </Panel>
 
       <p className="text-sm text-muted-foreground">
@@ -707,7 +739,7 @@ export default function Configuracion() {
             van de 5 en 5.
           </li>
           <li>
-            De alerón, consumo y potencia se conoce la fórmula. Del resto se sabe qué toca, pero no cuántas décimas por
+            De alerón, frenos, consumo y potencia se conoce la fórmula. Del resto se sabe qué toca, pero no cuántas décimas por
             vuelta.
           </li>
           <li>Las recomendaciones por circuito y estilo son sugerencias, no datos del juego.</li>

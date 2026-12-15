@@ -55,8 +55,10 @@ export const SETTINGS = [
   { id: "power", where: "Avanzado", name: "Potencia del motor", ui: "Player Engine Power %", min: 0.7, max: 1, def: 1, car: true, src: "juego",
     up: "Más par y más velocidad punta; también aumenta lo que dan el ERS y el DRS.", down: "Coche más lento en todo.",
     note: "Solo tu coche. No encontré desventaja en usar el máximo." },
-  { id: "brakeeff", where: "Avanzado", name: "Eficiencia de frenos", ui: "Brake Efficiency %", min: 0.5, max: 1.5, def: 1, car: true, src: "parcial",
-    up: "Frenadas más fuertes y cortas.", down: "Necesitas frenar antes.", note: "El juego la aplica a la fuerza de frenada." },
+  { id: "brakeeff", where: "Avanzado", name: "Eficiencia de frenos", ui: "Brake Efficiency %", min: 0.5, max: 1.5, def: 1, car: true, src: "juego",
+    up: "Frenas más fuerte: la fuerza de frenada sube en la misma proporción (150 frena un 50 % más fuerte que 100). Por encima de 100 hay además un freno extra que crece con la velocidad.",
+    down: "Frenas más flojo: tienes que frenar antes.",
+    note: "Solo tu coche. El freno extra no actúa con los neumáticos resbaladizos. En multijugador queda fijo en 100." },
   { id: "recharge", where: "Avanzado", name: "Recarga eléctrica", ui: "Electric Recharge Rate %", min: -1, max: 2, def: 1, off: 1, car: true, src: "parcial",
     up: "La batería del ERS se recarga antes.", down: "Recarga más lenta.", note: "Se aplica a todos los coches." },
   { id: "discharge", where: "Avanzado", name: "Gasto eléctrico", ui: "Electric Discharge Rate %", min: -0.9, max: 2, def: 1, off: 1, car: true, src: "parcial",
@@ -107,6 +109,14 @@ export const GROUPS = [
 ];
 export const MINE_IDS = GROUPS.flatMap(([, ids]) => ids);
 
+/* Orden de la tabla de recomendaciones: cada ajuste recomendado debe aparecer aquí. */
+export const CALC_ORDER = [
+  ["Configuración del coche", ["wing", "brake", "aero"]],
+  ["Avanzado", ["downforce", "power", "brakeeff", "antispin", "grip"]],
+  ["Controles", ["steer", "accel", "brakep"]],
+  ["Jugabilidad", ["legacy", "help"]],
+];
+
 export function defaults() {
   const out = {};
   for (const s of SETTINGS) out[s.id] = s.def;
@@ -128,19 +138,19 @@ export function KIND(d) {
 }
 
 export const STYLES = {
-  conservador: { aero: 0.55, legacy: 1, help: 2, wing: 0.1, brake: 0.42, antispin: 1, grip: 1, steer: 0.8, accel: 0.4, brakep: 0.5,
+  conservador: { aero: 0.55, legacy: 1, help: 2, wing: 0.1, brake: 0.42, antispin: 1, grip: 1, steer: 0.8, accel: 0.4, brakep: 0.5, brakeeff: 1.2,
     text: "Prioriza terminar sin errores: más apoyo, frenada estable y mando suave." },
-  equilibrado: { aero: 0.5, legacy: 0, help: 1, wing: 0, brake: 0.46, antispin: 0.8, grip: 0.85, steer: 1.1, accel: 0.55, brakep: 0.6,
+  equilibrado: { aero: 0.5, legacy: 0, help: 1, wing: 0, brake: 0.46, antispin: 0.8, grip: 0.85, steer: 1.1, accel: 0.55, brakep: 0.6, brakeeff: 1.3,
     text: "Punto de partida para la mayoría de pilotos." },
-  agresivo: { aero: 0.45, legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.6, grip: 0.7, steer: 1.5, accel: 0.7, brakep: 0.75,
+  agresivo: { aero: 0.45, legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.6, grip: 0.7, steer: 1.5, accel: 0.7, brakep: 0.75, brakeeff: 1.4,
     text: "Busca velocidad punta y frenadas al límite para adelantar. Pide más precisión." },
-  goat: { aero: 0.4, legacy: 1, help: 2, wing: -0.2, brake: 0.55, antispin: 1, grip: 1, steer: 1.7, accel: 0.9, brakep: 0.85,
+  goat: { aero: 0.4, legacy: 1, help: 2, wing: -0.2, brake: 0.55, antispin: 1, grip: 1, steer: 1.7, accel: 0.9, brakep: 0.85, brakeeff: 1.5,
     text: "Para sacar todo lo posible del coche: usa las ayudas que te deje el torneo (modo arcade, ayuda Medium, agarre y antipatinaje al máximo) y lleva al límite lo que no esté fijo: mínimo alerón, freno algo atrás para rotar y mando muy rápido." },
 };
 
 /* mine: valores internos actuales (objeto id -> valor). fixed: ids fijados por el torneo (Set o array).
    Devuelve { d, r, extra }: r = valores recomendados, extra = notas de compensación por id. */
-export function recommend(trackName, style, wet, mine = defaults(), fixed = []) {
+export function recommend(trackName, style, wet, mine = defaults(), fixed = [], max = {}) {
   const fixedSet = new Set(fixed);
   const m = (k) => (mine[k] ?? byId[k].def);
   const d = own(DEMAND, trackName) ? DEMAND[trackName] : 0.5;
@@ -156,6 +166,7 @@ export function recommend(trackName, style, wet, mine = defaults(), fixed = []) 
     steer: st.steer + (d >= 0.7 ? 0.1 : d <= 0.3 ? -0.1 : 0),
     accel: st.accel - (wet ? 0.1 : 0),
     brakep: st.brakep - (wet ? 0.1 : 0),
+    brakeeff: st.brakeeff - (wet ? 0.1 : 0),
     legacy: st.legacy, help: st.help + (wet && st.help < 3 ? 1 : 0),
   };
   /* Compensar lo que fija el torneo con los ajustes que quedan libres. */
@@ -181,9 +192,17 @@ export function recommend(trackName, style, wet, mine = defaults(), fixed = []) 
     if (free("grip")) { r.grip += 0.05; note("grip", "Un poco más: el torneo deja poco alerón."); }
     if (free("brake")) { r.brake -= 0.05; note("brake", "Un paso más hacia Front porque el torneo deja poco alerón."); }
   }
+  const be = gap("brakeeff");
+  if (be > 0.05 && free("brakep")) { r.brakep += be * 0.3; note("brakep", "Algo más: el torneo limita la eficiencia de frenos."); }
   for (const k of Object.keys(r)) {
     const s = byId[k], step = s.step || 1;
     r[k] = fixedSet.has(k) ? m(k) : fromG(s, Math.round(G(s, clampSetting(r[k], s)) / step) * step); // múltiplo del paso del juego
+  }
+  /* Máximos del torneo (unidades internas): se recortan lo que no esté fijo. */
+  for (const [k, cap] of Object.entries(max)) {
+    if (!own(r, k) || fixedSet.has(k) || !(r[k] > cap)) continue;
+    r[k] = cap;
+    note(k, `Tu torneo permite como máximo ${show(byId[k], cap)}.`);
   }
   return { d, r, extra };
 }
@@ -205,6 +224,7 @@ const WHY = {
   help: (d, wet, r) => (wet ? "Con lluvia, un punto más de ayuda." : "Según tu estilo.") + (r.legacy ? "" : " Sin modo arcade la ayuda no corrige la dirección."),
   downforce: () => "Máximo: no encontré desventaja en el código. Si el torneo lo fija, usa el valor del torneo.",
   power: () => "Máximo: es tu potencia y no tiene contra.",
+  brakeeff: (d, wet) => "Frenadas más cortas: la fuerza sube en la misma proporción que el número." + (wet ? " Con lluvia, un poco menos para no pasarte." : ""),
   antispin: (d, wet) => "Más antipatinaje no resta potencia: solo evita que el coche se vaya al pasarte de giro y que resbale tras un choque." + (wet ? " Con lluvia, al máximo." : ""),
   grip: (d, wet) => "Más agarre endereza el coche hacia donde apuntas y no resta velocidad." + (wet ? " Con lluvia, más todavía." : " Bájalo solo si prefieres el coche más suelto."),
   steer: (d) => (d >= 0.7 ? "Curvas cerradas: algo más de giro." : d <= 0.3 ? "Curvas rápidas: un poco menos para no corregir de más." : "Según tu estilo."),
@@ -274,4 +294,18 @@ export function validateFixedSetup(input) {
     value[id] = raw;
   }
   return { ok: true, value };
+}
+
+/* Máximos que puede usar el piloto: { id: valor en unidades de juego (G) }, misma validación que los fijos.
+   Un ajuste no puede estar fijo y tener máximo a la vez. fixed: objeto (id -> valor), Set o array de ids. */
+export function validateMaxSetup(input, fixed = {}) {
+  const checked = validateFixedSetup(input);
+  if (!checked.ok) return checked;
+  const fixedIds = new Set(fixed instanceof Set || Array.isArray(fixed) ? fixed : Object.keys(fixed));
+  for (const id of Object.keys(checked.value)) {
+    if (fixedIds.has(id)) {
+      return { ok: false, error: `${byId[id].name} (${id}) no puede ser fijo y tener máximo a la vez` };
+    }
+  }
+  return checked;
 }
