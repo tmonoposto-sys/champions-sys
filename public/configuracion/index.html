@@ -245,9 +245,10 @@ const SETTINGS = [
   { id: "brake", where: "Configuración del coche", name: "Balance de frenos", ui: "Brake Balance", min: 0, max: 1, def: 0.5, off: -0.5, step: 5, ends: ["Front", "Rear"], car: true, src: "juego",
     up: "Hacia Rear: más freno detrás; el coche gira más al frenar, pero puede cruzarse.", down: "Hacia Front: más freno delante; más estable, pero tiende a irse de frente.",
     note: "0 reparte por igual. En la era 2026 se mueve de 5 en 5." },
-  { id: "aero", where: "Configuración del coche", name: "Balance aerodinámico", ui: "Aero Balance", min: 0, max: 1, def: 0.5, off: -0.5, step: 5, ends: ["Front", "Rear"], car: true, src: "parcial",
-    up: "Hacia Rear: más apoyo atrás.", down: "Hacia Front: más apoyo delante.",
-    note: "El juego lo usa para el agarre de cada eje al frenar. La suspensión de esta versión queda fija, sea cual sea la era. En la era 2026 se mueve de 5 en 5." },
+  { id: "aero", where: "Configuración del coche", name: "Balance aerodinámico", ui: "Aero Balance", min: 0, max: 1, def: 0.5, off: -0.5, step: 5, ends: ["Front", "Rear"], car: true, src: "juego",
+    up: "Hacia Rear: quita agarre adelante al acelerar (hasta 12 % en +50). Más estable, pero gira menos.",
+    down: "Hacia Front: quita agarre atrás al acelerar (hasta 12 % en -50). Gira más, pero la cola se puede ir.",
+    note: "En 0 no recorta nada. El antipatinaje compensa en parte el recorte. Solo cuenta con el modo arcade desactivado y la ayuda de conducción por debajo de High. En la era 2026 se mueve de 5 en 5." },
   // Avanzado
   { id: "grip", where: "Avanzado", name: "Agarre de neumáticos", ui: "Tyre Grip Level", min: 0, max: 1, def: 0.6, car: true, src: "juego",
     up: "El coche sigue mejor la dirección: desliza menos y es más estable.", down: "Más deslizamiento; el coche rota más y cuesta más controlarlo.",
@@ -342,13 +343,13 @@ const DEMAND = {
 const KIND = (d) => (d <= 0.3 ? "rápido, de rectas largas" : d >= 0.7 ? "lento y trabado" : "mixto");
 
 const STYLES = {
-  conservador: { legacy: 1, help: 2, wing: 0.1, brake: 0.42, antispin: 0.55, grip: 0.7, steer: 0.8, accel: 0.4, brakep: 0.5,
+  conservador: { aero: 0.55, legacy: 1, help: 2, wing: 0.1, brake: 0.42, antispin: 0.55, grip: 0.7, steer: 0.8, accel: 0.4, brakep: 0.5,
     text: "Prioriza terminar sin errores: más apoyo, frenada estable y mando suave." },
-  equilibrado: { legacy: 0, help: 1, wing: 0, brake: 0.46, antispin: 0.35, grip: 0.6, steer: 1.1, accel: 0.55, brakep: 0.6,
+  equilibrado: { aero: 0.5, legacy: 0, help: 1, wing: 0, brake: 0.46, antispin: 0.35, grip: 0.6, steer: 1.1, accel: 0.55, brakep: 0.6,
     text: "Punto de partida para la mayoría de pilotos." },
-  agresivo: { legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75,
+  agresivo: { aero: 0.45, legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75,
     text: "Busca velocidad punta y frenadas al límite para adelantar. Pide más precisión." },
-  goat: { legacy: 1, help: 2, wing: -0.2, brake: 0.55, antispin: 0.4, grip: 0.8, steer: 1.7, accel: 0.9, brakep: 0.85,
+  goat: { aero: 0.4, legacy: 1, help: 2, wing: -0.2, brake: 0.55, antispin: 0.4, grip: 0.8, steer: 1.7, accel: 0.9, brakep: 0.85,
     text: "Para sacar todo lo posible del coche: usa las ayudas que te deje el torneo (modo arcade, ayuda Medium, mucho agarre y antipatinaje) y lleva al límite lo que no esté fijo: mínimo alerón, freno algo atrás para rotar y mando muy rápido." },
 };
 
@@ -357,7 +358,7 @@ function recommend(track, style, wet) {
   const r = {
     wing: 0.15 + d * 0.7 + st.wing + (wet ? 0.15 : 0),
     brake: st.brake - (wet ? 0.05 : 0),
-    aero: 0.5,
+    aero: st.aero,
     downforce: 2, power: 1,
     antispin: st.antispin + (wet ? 0.3 : 0) + (d >= 0.7 ? 0.05 : 0),
     grip: st.grip + (wet ? 0.1 : 0),
@@ -403,7 +404,12 @@ const why = {
     const side = g < 0 ? "Hacia Front (más freno adelante): frenada más estable." : g > 0 ? "Hacia Rear (más freno atrás): el coche gira más al frenar, pero pide más control." : "Repartido por igual entre adelante y atrás.";
     return side + (wet ? " Con lluvia, un paso más hacia Front." : "");
   },
-  aero: () => "Neutro: no se midió cuánto cambia. Pruébalo tú en entrenamiento.",
+  aero: (d, wet, r) => {
+    const g = G(byId.aero, r.aero);
+    return g < 0 ? `Hacia Front: un ${(-g * 0.25).toLocaleString("es", { maximumFractionDigits: 1 })} % menos de agarre atrás al acelerar; el coche rota más.`
+      : g > 0 ? `Hacia Rear: un ${(g * 0.25).toLocaleString("es", { maximumFractionDigits: 1 })} % menos de agarre adelante al acelerar; más estable.`
+      : "Neutro: no recorta el agarre de ningún eje.";
+  },
   legacy: (d, wet, r) => (r.legacy ? "El juego te corrige los derrapes y puedes ir más al límite. Si tu torneo no lo permite, márcalo como fijo." : "Física nueva: no te corrige y te deja usar el Aero Balance."),
   help: (d, wet, r) => (wet ? "Con lluvia, un punto más de ayuda." : "Según tu estilo.") + (r.legacy ? "" : " Sin modo arcade la ayuda no corrige la dirección."),
   downforce: () => "Máximo: no encontré desventaja en el código. Si el torneo lo fija, usa el valor del torneo.",
