@@ -5,9 +5,12 @@ import { usePublicChampionship } from "./PublicLayout";
 import { usePublicFiltersStore } from "@/stores/publicFiltersStore";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { ComingSoon, Panel } from "./premium/components";
-import LegacyComparison from "./premium/LegacyComparison";
-import LegacyTitleNeed from "./premium/LegacyTitleNeed";
+import { Panel } from "./premium/components";
+import MiTemporada from "./premium/MiTemporada";
+import Duelo from "./premium/Duelo";
+import Simulador from "./premium/Simulador";
+import QueNecesito from "./premium/QueNecesito";
+import ProximaCarrera from "./premium/ProximaCarrera";
 
 const TABS = [
   { slug: "mi-temporada", label: "Mi temporada" },
@@ -44,30 +47,15 @@ const PublicPremium: React.FC = () => {
   const renderContent = () => {
     switch (activeTab.slug) {
       case "mi-temporada":
-        return (
-          <ComingSoon
-            title="Mi temporada"
-            text="Resumen de la temporada del piloto seleccionado. Esta sección está en construcción."
-          />
-        );
+        return <MiTemporada driverId={selectedDriver?._id ?? ""} />;
       case "duelo":
-        return <LegacyComparison />;
+        return <Duelo />;
       case "simulador":
-        return (
-          <ComingSoon
-            title="Simulador"
-            text="Simula resultados de las carreras que faltan y mira cómo cambia la tabla. Esta sección está en construcción."
-          />
-        );
+        return <Simulador />;
       case "que-necesito":
-        return <LegacyTitleNeed />;
+        return <QueNecesito />;
       case "proxima-carrera":
-        return (
-          <ComingSoon
-            title="Próxima carrera"
-            text="Preparación para la próxima carrera del piloto seleccionado. Esta sección está en construcción."
-          />
-        );
+        return <ProximaCarrera driverId={selectedDriver?._id ?? ""} />;
       case "estrategia":
         return (
           <Panel title="Estrategia">
@@ -112,7 +100,7 @@ const PublicPremium: React.FC = () => {
             <div>
               <h1 className="text-3xl font-black text-primary-foreground">Panel Premium</h1>
               <p className="text-primary-foreground/70">
-                Comparativas, tendencias y motor de campeonato para pilotos y constructores
+                Tu temporada, duelos, simulador y lo que necesitas para el campeonato
               </p>
             </div>
           </div>
