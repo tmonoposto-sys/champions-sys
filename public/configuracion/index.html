@@ -348,8 +348,8 @@ const STYLES = {
     text: "Punto de partida para la mayoría de pilotos." },
   agresivo: { legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75,
     text: "Busca velocidad punta y frenadas al límite para adelantar. Pide más precisión." },
-  goat: { legacy: 0, help: 0, wing: -0.2, brake: 0.55, antispin: 0.05, grip: 0.45, steer: 1.7, accel: 0.85, brakep: 0.85,
-    text: "Todo al límite para sacar lo máximo del coche: mínimo alerón, freno algo atrás para rotar, casi sin antipatinaje y sin ayudas. Solo para pilotos muy finos: un error cuesta caro." },
+  goat: { legacy: 1, help: 2, wing: -0.2, brake: 0.55, antispin: 0.4, grip: 0.8, steer: 1.7, accel: 0.9, brakep: 0.85,
+    text: "Para sacar todo lo posible del coche: usa las ayudas que te deje el torneo (modo arcade, ayuda Medium, mucho agarre y antipatinaje) y lleva al límite lo que no esté fijo: mínimo alerón, freno algo atrás para rotar y mando muy rápido." },
 };
 
 function recommend(track, style, wet) {
@@ -400,7 +400,7 @@ const why = {
   wing: (d, wet) => (d <= 0.3 ? "Pista de rectas largas: poco alerón para ganar punta." : d >= 0.7 ? "Muchas curvas lentas: el apoyo vale más que la punta." : "Trazado mixto: alerón intermedio.") + (wet ? " Con lluvia, algo más de apoyo." : ""),
   brake: (d, wet) => (wet ? "Con lluvia, freno más adelante para no cruzar el coche." : "Ligeramente adelante para frenar estable."),
   aero: () => "Neutro: no se midió cuánto cambia. Pruébalo tú en entrenamiento.",
-  legacy: (d, wet, r) => (r.legacy ? "Más fácil de controlar: el juego te corrige el coche. Si tu torneo no lo permite, márcalo como fijo." : "Física nueva: no te corrige y te deja usar el Aero Balance."),
+  legacy: (d, wet, r) => (r.legacy ? "El juego te corrige los derrapes y puedes ir más al límite. Si tu torneo no lo permite, márcalo como fijo." : "Física nueva: no te corrige y te deja usar el Aero Balance."),
   help: (d, wet, r) => (wet ? "Con lluvia, un punto más de ayuda." : "Según tu estilo.") + (r.legacy ? "" : " Sin modo arcade la ayuda no corrige la dirección."),
   downforce: () => "Máximo: no encontré desventaja en el código. Si el torneo lo fija, usa el valor del torneo.",
   power: () => "Máximo: es tu potencia y no tiene contra.",
