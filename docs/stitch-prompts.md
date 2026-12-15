@@ -155,3 +155,171 @@ Al final, torre "Todos los pilotos" con S1, S2, S3 y vuelta; el mejor de cada se
 y las demás celdas con la diferencia (+0.035). Fila final "Vuelta ideal 1:28.312".
 En móvil: los pilotos arriba lado a lado y los sectores apilados.
 ```
+
+---
+
+# Panel Premium
+
+Rediseño del panel. Mismo bloque base. Las pantallas 14 y 15 ya existen como páginas sueltas
+(`/estrategia/` y `/configuracion/`) y aquí pasan a ser pestañas del panel.
+
+## 8. Panel Premium: Mi temporada (escritorio y móvil)
+
+```text
+Pantalla pública "Premium", pestaña "Mi temporada". Navegación superior con Premium activo y,
+debajo, pestañas: Mi temporada (activa), Duelo, Simulador, Qué necesito, Próxima carrera,
+Estrategia, Configuración.
+Arriba, selector "Piloto" con J. Rojas elegido y su placa de dorsal #7 en color rojo vino.
+Franja de cifras en una sola fila, cada una con su comparación debajo en texto secundario:
+  Posición P2 (subió 1 desde la ronda anterior)
+  Puntos 98 (a 14 del líder, 6 por delante del P3)
+  Victorias 2 · Podios 5
+  Media de llegada 3,4
+  Abandonos 1
+Sección "Forma": las últimas 6 rondas como fichas cuadradas con la posición escrita:
+P1, P4, P2, DNF, P3, P1, y debajo de cada ficha la abreviatura del Gran Premio.
+Las fichas no usan colores de sector; P1 con borde blanco y DNF con texto secundario.
+El significado nunca depende solo del color: siempre va la posición escrita.
+Sección "Puntos por ronda": barras verticales finas por ronda con los puntos de J. Rojas
+escritos encima, y una línea punteada del líder para comparar, con leyenda. Las rondas con
+puntos dobles llevan el distintivo "×2". Enlace "Ver como tabla" debajo del gráfico.
+Sección "Contra los de al lado": dos filas de torre de tiempos, el P1 M. Duarte (+14) y el
+P3 L. Pardo (-6), con un enlace "Ver duelo".
+En móvil: una sola columna, las cifras en cuadrícula de 2 columnas y las pestañas en una fila
+desplazable con la activa subrayada en rojo. Botones y pestañas de al menos 48 px de alto,
+separados 8 px. Texto nunca menor de 12 px.
+```
+
+## 9. Duelo cara a cara (escritorio y móvil)
+
+```text
+Pestaña "Duelo" del panel Premium. Filtros en una fila: Piloto A, Piloto B, alcance
+"Toda la temporada" o "Últimas 5".
+Cara a cara: placa #7 J. Rojas a la izquierda y #23 M. Duarte a la derecha.
+En el centro, marcadores grandes por categoría. El ganador de cada una en blanco con un
+pequeño triángulo ▲ a su lado; el perdedor en texto secundario (no depende solo del color):
+  Clasificación  4 - 2
+  Carrera        3 - 3
+  Puntos         98 - 112
+  Vueltas rápidas 1 - 2
+  Diferencia media a una vuelta: 0.142 a favor de M. Duarte
+Debajo, un gráfico de barras agrupadas "Puntos por ronda" (dos barras por ronda, una por
+piloto, con el valor escrito y leyenda con los nombres), y la tabla "Ronda por ronda": ronda,
+Gran Premio, salida y llegada de cada uno, y quién quedó delante escrito con su dorsal
+(por ejemplo "#7").
+Al final, botón "Compartir duelo".
+En móvil: placas arriba lado a lado, marcadores apilados y la tabla con desplazamiento lateral.
+```
+
+## 10. Simulador de la próxima carrera (escritorio)
+
+```text
+Pestaña "Simulador" del panel Premium, para el "GP de Montreal" (ronda 2 de 12).
+Izquierda, "Tu resultado imaginado": lista vertical de 10 posiciones de llegada donde cada fila
+es un piloto con su barra de color y dorsal, un asa para arrastrar y además dos botones
+pequeños "Subir" y "Bajar" (flechas con etiqueta) para reordenar sin arrastrar.
+Casilla "Vuelta rápida" con selector de piloto. Botón "Volver a la clasificación actual".
+Derecha, dos torres de tiempos actualizadas al momento: "Pilotos después del GP" y
+"Constructores después del GP". Cada fila muestra el cambio de posición con flecha y número
+(▲2, ▼1, =) y los puntos sumados (+25, +18); nunca solo con color.
+Arriba a la derecha, un aviso: "J. Rojas pasaría a ser líder por 4 puntos".
+Botón "Compartir este escenario".
+```
+
+## 11. Qué necesito (escritorio y móvil)
+
+```text
+Pestaña "Qué necesito" del panel Premium. Selector de piloto (L. Pardo, P3, 84 pts) y
+selector de objetivo: "Ser campeón", "Subir al podio del campeonato", "Pasar a M. Duarte".
+Objetivo elegido "Ser campeón".
+Bloque principal con una frase grande: "Necesitas 14,5 puntos más por carrera que el líder
+en las 10 carreras que quedan."
+Debajo, tres cifras: puntos que faltan 28, máximo disponible 260, carreras restantes 10.
+Indicador de estado con icono y texto: "✓ Posible" (otros estados: "⚠ Depende de otros",
+"✕ Ya no es posible").
+Tabla "Si gana todas las que quedan": ronda, Gran Premio, puntos máximos (las rondas ×2 lo
+indican), y en qué ronda podría asegurar el título.
+Sección "Probabilidad de título" con barras horizontales por aspirante, todas del mismo
+gris con la del piloto elegido en rojo, y el porcentaje escrito al final de cada barra:
+  M. Duarte 46 %, J. Rojas 33 %, L. Pardo 15 %, otros 6 %,
+y la nota "Calculado con 10 000 temporadas simuladas según los últimos 5 resultados".
+En móvil: una sola columna.
+```
+
+## 12. Próxima carrera (móvil)
+
+```text
+Pestaña "Próxima carrera" del panel Premium en móvil, para el "GP de Montreal",
+19 y 20 de diciembre.
+Cabecera: bandera, nombre, circuito "Maple Land", 70 vueltas, distintivos "Seco" y
+"Probabilidad de lluvia 20 %".
+Tarjeta "Tu historial aquí" para J. Rojas: mejor salida P3, mejor llegada P2, puntos 18.
+Tarjeta "Lo que está en juego": "Si ganas y M. Duarte queda 4.º, eres líder".
+Dos botones grandes de ancho completo y al menos 48 px de alto, separados 8 px:
+"Estrategia de neumáticos" y "Configuración del coche", cada uno con el texto secundario
+"Abre la calculadora con Canadá elegido".
+Al final, torre "Parrilla del GP anterior" con las 10 primeras posiciones.
+```
+
+## 13. Batalla de compañeros (escritorio)
+
+```text
+Pestaña "Duelo", modo "Compañeros", vista de la escudería Cóndor.
+Placas lado a lado: #7 J. Rojas y #44 S. Mejía con el color de Cóndor.
+Barra horizontal de "Aporte a la escudería" dividida en dos tramos, cada uno con el nombre
+y la cifra escritos dentro: J. Rojas 62 % (112 pts) y S. Mejía 38 % (69 pts).
+Marcadores: Clasificación 7 - 3, Carrera 8 - 2, Puntos 112 - 69.
+Tabla por ronda: ronda, salida y llegada de cada uno, y quién quedó delante.
+Al lado, ranking "Remontadas de la temporada": piloto, posiciones ganadas en total,
+mejor remontada (por ejemplo "P14 → P5 en Bélgica").
+```
+
+## 14. Estrategia de neumáticos (escritorio y móvil)
+
+```text
+Pestaña "Estrategia" del panel Premium. Calculadora de paradas para la próxima carrera.
+Panel de controles en una cuadrícula: Circuito (Canadá), Duración (100 %), Vueltas (70),
+Consumo de neumáticos % (100), Diferencia de consumo % (100), Salud mínima % (40).
+Debajo, "Clima": Al empezar (Seco), Cambia después de la vuelta (30), Y pasa a (Lluvia media).
+Fila "Desgaste de cada neumático", de solo lectura, con cinco cifras grandes con su borde de
+color y el nombre escrito: Blando 3,16 %, Medio 2,37 %, Duro 1,58 %, Intermedio 0,79 %,
+Lluvia 0,40 % por vuelta.
+Bloque "Tu estrategia": una barra horizontal partida en tandas, cada tramo con la letra del
+compuesto y sus vueltas escritas dentro (D · 30, I · 40), y debajo una tabla: neumático,
+vueltas 1–30, boxes en la vuelta 30, salud al final 53 %.
+"Otras opciones" con dos barras más pequeñas.
+Bloque "Cuándo parará la IA": dos grupos (Puestos 1 a 12, Puesto 13 atrás); por cada parada una
+línea con una caja roja translúcida del rango de vueltas (v. 15–22) y una marca blanca en la
+vuelta típica, y un eje de vueltas 0 a 70 debajo.
+Los colores de compuesto (rojo, amarillo, blanco, verde, azul) solo se usan aquí y siempre con
+la letra o el nombre escrito. Botón "Compartir esta estrategia".
+En móvil: controles en 2 columnas y las tablas apiladas.
+```
+
+## 15. Configuración del coche (escritorio y móvil)
+
+```text
+Pestaña "Configuración" del panel Premium.
+Fila de filtros: Circuito (Canadá), Estilo de manejo (Conservador, Equilibrado, Agresivo,
+GOAT al límite), Clima (Seco).
+Debajo, una línea de contexto: "Canadá: trazado mixto · 70 vueltas · lluvia 20 %".
+Bloque plegable "Tus ajustes (escríbelos como los ves en el juego)": campos numéricos agrupados
+en "Configuración del coche", "Avanzado", "Controles" y "Jugabilidad". Cada campo muestra
+arriba el nombre en español y debajo, en mayúsculas pequeñas, el nombre del juego
+(Alerón / WINGS SETUP), su rango ("-50 a +50, de 5 en 5") y una casilla "Fijo por el torneo".
+Botones "Compartir mi configuración" y "Volver a los valores del juego".
+Tabla de recomendaciones por grupo: ajuste, valor recomendado grande con una barra de rango
+(extremos rotulados SPEED y GRIP, o FRONT y REAR; marca amarilla en tu valor y una raya gris
+en el valor por defecto), tu valor con "▲ subir", "▼ bajar", "igual" o "fijo", y el motivo.
+Ejemplo: Alerón −10 (tu valor −50 ▲ subir) "Trazado mixto: alerón intermedio".
+Debajo, "Qué hace cada ajuste": tabla con rango, valor por defecto, tu valor y qué pasa al
+subirlo (▲) o bajarlo (▼); algunas filas con la etiqueta amarilla "Cuánto: sin medir".
+En móvil: cada fila de tabla se convierte en una tarjeta con el nombre arriba, el valor y su
+barra en medio y el motivo abajo.
+```
+
+### Reglas de los prompts 8 a 15
+
+Revisados con la guía de UI/UX: nada se explica solo con color, cada gráfico tiene valores
+escritos y una tabla de respaldo, arrastrar siempre tiene alternativa con botones, y en móvil
+los botones miden al menos 48 px con 8 px de separación.
