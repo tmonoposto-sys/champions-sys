@@ -231,10 +231,10 @@ const $ = (id) => document.getElementById(id);
 
 /* Valores internos del juego. En pantalla: (valor + off) x 100, redondeado.
    off = -0.5 en el garaje (de -50 a +50) y +1 en los ajustes eléctricos y el rebufo. */
-const G = (s, v) => Math.round((Number(v) + (s.off || 0)) * 100);
-const fromG = (s, n) => Math.min(s.max, Math.max(s.min, Number(n) / 100 - (s.off || 0)));
+const G = (s, v) => (s.opts ? Math.round(Number(v)) : Math.round((Number(v) + (s.off || 0)) * 100));
+const fromG = (s, n) => Math.min(s.max, Math.max(s.min, s.opts ? Math.round(Number(n)) : Number(n) / 100 - (s.off || 0)));
 const sign = (s, n) => (s.off === -0.5 && n > 0 ? `+${n}` : String(n));
-const show = (s, v) => sign(s, G(s, v));
+const show = (s, v) => (s.opts ? s.opts[G(s, v)] : sign(s, G(s, v)));
 
 /* src: "juego" = efecto leído en el código; "parcial" = se sabe qué toca, no cuánto. */
 const SETTINGS = [
@@ -287,6 +287,17 @@ const SETTINGS = [
     up: "Llegas antes a fondo: más agresivo, más patinaje.", down: "Más control al dosificar.", note: "Cambia tu mando, no la física del coche." },
   { id: "brakep", where: "Controles", name: "Sensibilidad del freno", ui: "Brake Pressure", min: 0.1, max: 1, def: 0.5, car: true, src: "parcial",
     up: "Frenada más fuerte con menos recorrido: riesgo de bloquear.", down: "Frenada más progresiva.", note: "Cambia tu mando, no la física del coche." },
+  // jugabilidad (GAMEPLAY)
+  { id: "legacy", where: "Jugabilidad", name: "Modo arcade", ui: "Use Legacy Handling (Arcade)", min: 0, max: 1, def: 0, opts: ["Desactivado", "Activado"], car: true, src: "parcial",
+    up: "Activado: el juego te endereza el coche según la ayuda de conducción (Low 25 %, Medium 50 %, High por completo). Gira con más soltura y perdona derrapes.",
+    down: "Desactivado: física nueva, más exigente al frenar y al acelerar. Solo así cuenta el Aero Balance.",
+    note: "En multijugador el juego lo ignora. Mira si tu torneo lo permite." },
+  { id: "help", where: "Jugabilidad", name: "Ayuda de conducción", ui: "Driving Help Level", min: 0, max: 3, def: 0, opts: ["Off", "Low", "Medium", "High"], car: true, src: "parcial",
+    up: "Más ayuda. Con el modo arcade, más corrección de la dirección; en High el Aero Balance deja de contar.", down: "Menos ayuda: más control propio y más riesgo.",
+    note: "Los nombres Off y High son supuestos; tu captura mostraba Low." },
+  { id: "aerolock", where: "Jugabilidad", name: "Bloquear alerón en carrera", ui: "Disable AERO/WING Setup During Driving", min: 0, max: 1, def: 0, opts: ["Desactivado", "Activado"], car: true, src: "parcial",
+    up: "Activado: no se puede cambiar alerón ni balance mientras conduces.", down: "Desactivado: se pueden ajustar en carrera.",
+    note: "Efecto deducido por el nombre, no comprobado." },
   // no tocan tu coche
   { id: "aggr", where: "Avanzado", name: "Agresividad de la IA", ui: "AI Aggressiveness %", min: 0.5, max: 1.5, def: 1, car: false, src: "juego",
     up: "Los rivales atacan más y marcan mejores tiempos en clasificación.", down: "IA más tranquila.", note: "No afecta a tu coche." },
@@ -301,6 +312,7 @@ const GROUPS = [
   ["Configuración del coche", ["wing", "brake", "aero"]],
   ["Avanzado", ["grip", "antispin", "downforce", "damage", "power", "brakeeff", "recharge", "discharge", "epower", "espeed", "slip", "cons", "consdiff"]],
   ["Controles", ["steer", "accel", "brakep"]],
+  ["Jugabilidad", ["legacy", "help", "aerolock"]],
 ];
 const MINE_IDS = GROUPS.flatMap(([, ids]) => ids);
 const mine = {};
@@ -330,11 +342,11 @@ const DEMAND = {
 const KIND = (d) => (d <= 0.3 ? "rápido, de rectas largas" : d >= 0.7 ? "lento y trabado" : "mixto");
 
 const STYLES = {
-  conservador: { wing: 0.1, brake: 0.42, antispin: 0.55, grip: 0.7, steer: 0.8, accel: 0.4, brakep: 0.5,
+  conservador: { legacy: 1, help: 2, wing: 0.1, brake: 0.42, antispin: 0.55, grip: 0.7, steer: 0.8, accel: 0.4, brakep: 0.5,
     text: "Prioriza terminar sin errores: más apoyo, frenada estable y mando suave." },
-  equilibrado: { wing: 0, brake: 0.46, antispin: 0.35, grip: 0.6, steer: 1.1, accel: 0.55, brakep: 0.6,
+  equilibrado: { legacy: 0, help: 1, wing: 0, brake: 0.46, antispin: 0.35, grip: 0.6, steer: 1.1, accel: 0.55, brakep: 0.6,
     text: "Punto de partida para la mayoría de pilotos." },
-  agresivo: { wing: -0.1, brake: 0.5, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75,
+  agresivo: { legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75,
     text: "Busca velocidad punta y frenadas al límite para adelantar. Pide más precisión." },
 };
 
@@ -350,6 +362,7 @@ function recommend(track, style, wet) {
     steer: st.steer + (d >= 0.7 ? 0.1 : d <= 0.3 ? -0.1 : 0),
     accel: st.accel - (wet ? 0.1 : 0),
     brakep: st.brakep - (wet ? 0.1 : 0),
+    legacy: st.legacy, help: st.help + (wet && st.help < 3 ? 1 : 0),
   };
   /* Compensar lo que fija el torneo con los ajustes que quedan libres. */
   const extra = {};
@@ -385,6 +398,8 @@ const why = {
   wing: (d, wet) => (d <= 0.3 ? "Pista de rectas largas: poco alerón para ganar punta." : d >= 0.7 ? "Muchas curvas lentas: el apoyo vale más que la punta." : "Trazado mixto: alerón intermedio.") + (wet ? " Con lluvia, algo más de apoyo." : ""),
   brake: (d, wet) => (wet ? "Con lluvia, freno más adelante para no cruzar el coche." : "Ligeramente adelante para frenar estable."),
   aero: () => "Neutro: no se midió cuánto cambia. Pruébalo tú en entrenamiento.",
+  legacy: (d, wet, r) => (r.legacy ? "Más fácil de controlar: el juego te corrige el coche. Si tu torneo no lo permite, márcalo como fijo." : "Física nueva: no te corrige y te deja usar el Aero Balance."),
+  help: (d, wet, r) => (wet ? "Con lluvia, un punto más de ayuda." : "Según tu estilo.") + (r.legacy ? "" : " Sin modo arcade la ayuda no corrige la dirección."),
   downforce: () => "Máximo: no encontré desventaja en el código. Si el torneo lo fija, usa el valor del torneo.",
   power: () => "Máximo: es tu potencia y no tiene contra.",
   antispin: (d, wet) => (wet ? "Con lluvia, más control de tracción." : d >= 0.7 ? "Salidas de curva lentas: un poco más de control." : "Poco: deja acelerar más libre."),
@@ -395,6 +410,7 @@ const why = {
 };
 
 function bar(s, value, mark) {
+  if (s.opts) return "";
   const p = (v) => ((v - s.min) / (s.max - s.min)) * 100;
   const ends = s.ends ? `<div class="ends"><span>${s.ends[0]}</span><span>${s.ends[1]}</span></div>` : "";
   return `<div class="range"><div class="fill" style="width:${p(value)}%"></div>${mark != null ? `<div class="mine" style="left:${p(mark)}%" title="Tu valor"></div>` : ""}<div class="def" style="left:${p(s.def)}%" title="Por defecto"></div></div>${ends}`;
@@ -402,7 +418,7 @@ function bar(s, value, mark) {
 
 function drawGuide() {
   const rows = (list) => list.map((s) => `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small><small>${s.where}</small></td>
-    <td class="num">${show(s, s.min)} a ${show(s, s.max)}<small>por defecto ${show(s, s.def)}</small></td>
+    <td class="num">${s.opts ? s.opts.join(" / ") : `${show(s, s.min)} a ${show(s, s.max)}`}<small>por defecto ${show(s, s.def)}</small></td>
     <td class="num">${mine[s.id] != null ? show(s, mine[s.id]) + bar(s, mine[s.id]) : "–"}</td>
     <td><span class="up">▲</span> ${s.up}<br><span class="down">▼</span> ${s.down}<small>${s.note}${s.src === "parcial" ? " <i>Efecto conocido solo en dirección, no en cantidad.</i>" : ""}</small></td></tr>`).join("");
   const head = "<tr><th>Ajuste</th><th>Rango</th><th>Tu valor</th><th>Qué hace al subirlo / bajarlo</th></tr>";
@@ -415,18 +431,19 @@ function drawCalc() {
   const { d, r, extra } = recommend(track, style, wet);
   $("ckind").textContent = `${track.name}: trazado ${KIND(d)} · ${track.laps} vueltas al 100 % · lluvia ${Math.round(track.rain * 100)} %`;
   $("cstyletext").textContent = STYLES[style].text;
-  const order = [["Configuración del coche", ["wing", "brake", "aero"]], ["Avanzado", ["downforce", "power", "antispin", "grip"]], ["Controles", ["steer", "accel", "brakep"]]];
+  const order = [["Configuración del coche", ["wing", "brake", "aero"]], ["Avanzado", ["downforce", "power", "antispin", "grip"]], ["Controles", ["steer", "accel", "brakep"]], ["Jugabilidad", ["legacy", "help"]]];
   $("cout").innerHTML = order.map(([group, ids]) => `<h3>${group}</h3><div class="tblwrap"><table class="set calc"><tr><th>Ajuste</th><th>Recomendado</th><th>Tu valor</th><th>Por qué</th></tr>` +
     ids.map((k) => {
       const s = byId[k], diff = G(s, r[k]) - G(s, mine[k]);
-      const tag = fixed.has(k) ? '<span class="ok">fijo</span>' : Math.abs(diff) < 5 ? '<span class="ok">igual</span>' : diff > 0 ? '<span class="up">▲ subir</span>' : '<span class="down">▼ bajar</span>';
-      return `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small></td><td class="num big">${show(s, r[k])}${bar(s, r[k], mine[k])}</td><td class="num">${show(s, mine[k])} ${tag}</td><td>${fixed.has(k) ? "Lo fija el torneo." : why[k](d, wet) + (extra[k] ? ` <b>${extra[k]}</b>` : "")}</td></tr>`;
+      const tag = fixed.has(k) ? '<span class="ok">fijo</span>' : s.opts ? (diff ? '<span class="up">▲ cambiar</span>' : '<span class="ok">igual</span>') : Math.abs(diff) < 5 ? '<span class="ok">igual</span>' : diff > 0 ? '<span class="up">▲ subir</span>' : '<span class="down">▼ bajar</span>';
+      return `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small></td><td class="num big">${show(s, r[k])}${bar(s, r[k], mine[k])}</td><td class="num">${show(s, mine[k])} ${tag}</td><td>${fixed.has(k) ? "Lo fija el torneo." : why[k](d, wet, r) + (k === "aero" && (r.legacy || r.help >= 3) ? " <b>Con tu modo arcade o la ayuda en High, este ajuste no cuenta.</b>" : "") + (extra[k] ? ` <b>${extra[k]}</b>` : "")}</td></tr>`;
     }).join("") + "</table></div>").join("");
 }
 
 function drawInputs() {
   $("mine").innerHTML = GROUPS.map(([g, ids]) => `<h3>${g}</h3><div class="controls">` + ids.map((k) => {
     const s = byId[k];
+    if (s.opts) return `<div class="field"><label for="in-${k}"><span>${s.name}<small class="gamename">${s.ui}</small></span><select id="in-${k}" data-id="${k}">${s.opts.map((o, i) => `<option value="${i}" ${i === G(s, mine[k]) ? "selected" : ""}>${o}</option>`).join("")}</select></label><label class="lock"><input type="checkbox" data-fix="${k}" ${fixed.has(k) ? "checked" : ""}> Fijo por el torneo</label></div>`;
     return `<div class="field"><label for="in-${k}"><span>${s.name}<small class="gamename">${s.ui}</small></span><input id="in-${k}" data-id="${k}" type="number" inputmode="numeric" min="${G(s, s.min)}" max="${G(s, s.max)}" step="${s.step || 1}" value="${G(s, mine[k])}"><small>${show(s, s.min)} a ${show(s, s.max)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}${s.step ? `, de ${s.step} en ${s.step}` : ""}</small></label><label class="lock"><input type="checkbox" data-fix="${k}" ${fixed.has(k) ? "checked" : ""}> Fijo por el torneo</label></div>`;
   }).join("") + "</div>").join("");
 }
