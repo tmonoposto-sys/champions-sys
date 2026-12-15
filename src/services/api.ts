@@ -104,10 +104,15 @@ export interface SeasonSummary {
   champion: { driverId: string; personId: string; name: string; number: number; teamName: string; points: number; wins: number } | null;
   constructorChampion: { teamId: string; name: string; points: number; wins: number } | null;
   closedAt: string | null;
+  // Ajustes fijos del torneo: id de ajuste -> valor en unidades de juego
+  fixedSetup?: Record<string, number>;
 }
 
 export const listSeasons = (code: string) =>
   callApi<SeasonSummary[]>("seasons", "list", { code });
+
+export const setFixedSetup = (code: string, username: string, fixedSetup: Record<string, number>) =>
+  callApi<{ success: boolean; fixedSetup: Record<string, number> }>("seasons", "setFixedSetup", { code, username, fixedSetup });
 
 export const closeSeason = (code: string, username: string, championDriverId?: string) =>
   callApi<{ success: boolean; champion: SeasonSummary["champion"]; constructorChampion: SeasonSummary["constructorChampion"] }>(

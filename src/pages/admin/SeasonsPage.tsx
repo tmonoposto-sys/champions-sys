@@ -9,6 +9,7 @@ import {
   listSeasons, listTeams, listDrivers, closeSeason, reopenSeason, createSeason,
   SeasonSummary, Team, Driver,
 } from "@/services/api";
+import FixedSetupCard from "@/components/admin/FixedSetupCard";
 import { Loader2, Plus, Lock, RotateCcw } from "lucide-react";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -217,6 +218,8 @@ const SeasonsPage: React.FC = () => {
           </p>
         </CardContent>
       </Card>
+
+      <FixedSetupCard />
 
       {/* Cerrar temporada */}
       <Dialog open={closeOpen} onOpenChange={setCloseOpen}>

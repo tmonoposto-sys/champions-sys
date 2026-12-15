@@ -1,6 +1,7 @@
 import { getDB } from '../config/database.js';
 import { ObjectId } from 'mongodb';
 import { buildStandings, isTiedForFirst, isRaceCompleted } from '../../../shared/scoring.js';
+import { validateFixedSetup } from '../../../shared/setup.js';
 import { seasonIdOf, handleError, ensureFirstSeason } from '../lib/seasons.js';
 
 // Datos de una temporada con los ids como texto (así llegan a la lógica compartida).
@@ -50,6 +51,7 @@ export const listSeasons = async (req, res) => {
       champion: season.champion ?? null,
       constructorChampion: season.constructorChampion ?? null,
       closedAt: season.closedAt ?? null,
+      fixedSetup: season.fixedSetup ?? {},
     })));
   } catch (error) {
     handleError(res, error, 'Error listando temporadas:');
@@ -305,5 +307,35 @@ export const setRegistration = async (req, res) => {
     res.json({ success: true, registrationOpen: open });
   } catch (error) {
     handleError(res, error, 'Error cambiando inscripciones:');
+  }
+};
+
+// Guarda los ajustes de coche que el torneo fija para todos los pilotos de la temporada en curso.
+export const setFixedSetup = async (req, res) => {
+  try {
+    const { code, username, fixedSetup } = req.body;
+    if (!code || !username) {
+      return res.status(400).json({ error: 'Código y usuario son requeridos' });
+    }
+
+    const checked = validateFixedSetup(fixedSetup);
+    if (!checked.ok) {
+      return res.status(400).json({ error: checked.error });
+    }
+
+    const db = getDB();
+    const championshipCode = code.toUpperCase();
+    const failure = await authorize(db, championshipCode, username);
+    if (failure) return sendFailure(res, failure);
+
+    const season = await db.collection('seasons').findOne({ championshipCode, status: 'active' });
+    if (!season) {
+      return res.status(409).json({ error: 'No hay una temporada en curso' });
+    }
+
+    await db.collection('seasons').updateOne({ _id: season._id }, { $set: { fixedSetup: checked.value } });
+    res.json({ success: true, fixedSetup: checked.value });
+  } catch (error) {
+    handleError(res, error, 'Error guardando ajustes fijos:');
   }
 };

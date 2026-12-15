@@ -72,3 +72,6 @@ export function encodeShare(
   extra?: Record<string, string | number>
 ): string;
 export function decodeShare(params?: string | URLSearchParams): SharedSetup;
+export function validateFixedSetup(
+  input: unknown
+): { ok: true; value: Record<string, number> } | { ok: false; error: string };

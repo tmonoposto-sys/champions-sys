@@ -245,3 +245,33 @@ export function decodeShare(params = "") {
   const l = ["dry", "wet"].includes(hash.get("l")) ? hash.get("l") : null;
   return { mine, fixed, c, e, l };
 }
+
+/* Ajustes fijos por el torneo para una temporada: { id: valor en unidades de juego (G) }.
+   {} significa que no se fija nada. Devuelve { ok: true, value } o { ok: false, error } en español. */
+export function validateFixedSetup(input) {
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    return { ok: false, error: 'Los ajustes fijos deben ser un objeto (ajuste -> valor)' };
+  }
+  const value = {};
+  for (const [id, raw] of Object.entries(input)) {
+    if (!own(byId, id)) return { ok: false, error: `Ajuste desconocido: ${id}` };
+    const s = byId[id];
+    const lo = G(s, s.min);
+    const hi = G(s, s.max);
+    const label = `${s.name} (${id})`;
+    if (!Number.isInteger(raw)) {
+      return { ok: false, error: `${label} debe ser un número entero en unidades de juego, entre ${lo} y ${hi}` };
+    }
+    if (raw < lo || raw > hi) {
+      return { ok: false, error: `${label} debe estar entre ${lo} y ${hi}` };
+    }
+    if (s.step && raw % s.step !== 0) {
+      return { ok: false, error: `${label} debe ser múltiplo de ${s.step}, entre ${lo} y ${hi}` };
+    }
+    if (s.opts && (raw < 0 || raw >= s.opts.length)) {
+      return { ok: false, error: `${label} debe estar entre 0 y ${s.opts.length - 1}` };
+    }
+    value[id] = raw;
+  }
+  return { ok: true, value };
+}

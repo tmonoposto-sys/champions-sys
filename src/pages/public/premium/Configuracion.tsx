@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
+import { listSeasons } from "@/services/api";
+import type { SeasonSummary } from "@/services/api";
 import { Panel } from "./components";
 import {
   KIND,
@@ -59,8 +61,24 @@ const GRAY = "#999999";
 
 type Mine = Record<string, number>;
 
+// fixedSetup viene en unidades de juego; se convierte al cargar.
+type SeasonWithSetup = SeasonSummary & { fixedSetup?: Record<string, number> };
+
 function isSettingId(key: string): boolean {
   return Object.prototype.hasOwnProperty.call(byId, key);
+}
+
+/* Ajustes fijados por el torneo en la temporada elegida (?season=<id>, o la activa), en unidades internas. */
+function tournamentFixedFrom(seasons: SeasonWithSetup[], seasonParam: string | null): Mine {
+  const byParam = seasonParam ? seasons.find((s) => s.id === seasonParam) : undefined;
+  const season = byParam ?? seasons.find((s) => s.status === "active");
+  const out: Mine = {};
+  for (const [id, value] of Object.entries(season?.fixedSetup ?? {})) {
+    if (!isSettingId(id) || typeof value !== "number" || !Number.isFinite(value)) continue;
+    const s = byId[id];
+    out[id] = clampSetting(fromG(s, value), s);
+  }
+  return out;
 }
 
 function validTrack(name: string | null | undefined): string | null {
@@ -207,12 +225,14 @@ function CalcTable({
   rec,
   mine,
   fixed,
+  tournament,
   wet,
 }: {
   ids: string[];
   rec: Recommendation;
   mine: Mine;
   fixed: Set<string>;
+  tournament: Set<string>;
   wet: boolean;
 }) {
   const { d, r, extra } = rec;
@@ -221,6 +241,7 @@ function CalcTable({
       {ids.map((k) => {
         const s = byId[k];
         const isFixed = fixed.has(k);
+        const isTournament = tournament.has(k);
         const showAeroNote = k === "aero" && (r.legacy || r.help >= 3);
         return (
           <tr key={k} className={ROW_CLASS}>
@@ -240,7 +261,9 @@ function CalcTable({
             </td>
             <td className={`${WIDE_CELL_CLASS} text-sm text-muted-foreground`}>
               <MobileLabel>Por qué</MobileLabel>
-              {isFixed ? (
+              {isTournament ? (
+                "Lo fija tu torneo."
+              ) : isFixed ? (
                 "Lo fija el torneo."
               ) : (
                 <>
@@ -308,6 +331,7 @@ function SettingField({
   s,
   mine,
   isFixed,
+  isTournament,
   draft,
   onNumber,
   onSelect,
@@ -317,6 +341,7 @@ function SettingField({
   s: Setting;
   mine: number;
   isFixed: boolean;
+  isTournament: boolean;
   draft: string | undefined;
   onNumber: (raw: string) => void;
   onSelect: (index: number) => void;
@@ -336,6 +361,7 @@ function SettingField({
           id={id}
           className="h-12 w-full rounded-md border border-border bg-background px-3 text-base text-white"
           value={String(G(s, mine))}
+          disabled={isTournament}
           onChange={(e) => onSelect(Number(e.target.value))}
         >
           {s.opts.map((o, i) => (
@@ -354,7 +380,8 @@ function SettingField({
             min={G(s, s.min)}
             max={G(s, s.max)}
             step={step}
-            value={draft ?? String(G(s, mine))}
+            value={(isTournament ? undefined : draft) ?? String(G(s, mine))}
+            disabled={isTournament}
             onChange={(e) => onNumber(e.target.value)}
             onBlur={onBlur}
           />
@@ -363,20 +390,30 @@ function SettingField({
           </small>
         </>
       )}
-      <label className="flex min-h-12 items-center gap-2 text-sm text-muted-foreground">
-        <input
-          type="checkbox"
-          className="h-5 w-5 accent-[#FF0000]"
-          checked={isFixed}
-          onChange={(e) => onFixed(e.target.checked)}
-        />
-        Fijo por el torneo
-      </label>
+      {isTournament ? (
+        <span
+          className="self-start rounded-sm border px-1.5 py-0.5 text-xs font-bold uppercase tracking-wide"
+          style={{ borderColor: YELLOW, color: YELLOW }}
+        >
+          Fijado por tu torneo
+        </span>
+      ) : (
+        <label className="flex min-h-12 items-center gap-2 text-sm text-muted-foreground">
+          <input
+            type="checkbox"
+            className="h-5 w-5 accent-[#FF0000]"
+            checked={isFixed}
+            onChange={(e) => onFixed(e.target.checked)}
+          />
+          Fijo por el torneo
+        </label>
+      )}
     </div>
   );
 }
 
 export default function Configuracion() {
+  const { code = "" } = useParams<{ code: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const [initial] = useState(() => readInitial(searchParams));
 
@@ -387,10 +424,38 @@ export default function Configuracion() {
   const [weather, setWeather] = useState<string>(initial.weather);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [shared, setShared] = useState("");
+  const [seasons, setSeasons] = useState<SeasonWithSetup[]>([]);
+
+  // Ajustes que fija el torneo: pisan los valores del piloto, pero nunca se guardan en mine/fixed.
+  const seasonParam = searchParams.get("season");
+  const tournamentFixed = useMemo(() => tournamentFixedFrom(seasons, seasonParam), [seasons, seasonParam]);
+  const tournamentIds = useMemo(() => Object.keys(tournamentFixed), [tournamentFixed]);
+  const tournamentSet = useMemo(() => new Set(tournamentIds), [tournamentIds]);
+  const effectiveMine = useMemo<Mine>(() => ({ ...mine, ...tournamentFixed }), [mine, tournamentFixed]);
+  const allFixed = useMemo(() => new Set([...fixed, ...tournamentIds]), [fixed, tournamentIds]);
 
   const wet = weather === "wet";
   const trackInfo = useMemo(() => gameTrackByName(track) ?? TRACKS[0], [track]);
-  const rec = useMemo(() => recommend(track, style, wet, mine, fixed), [track, style, wet, mine, fixed]);
+  const rec = useMemo(
+    () => recommend(track, style, wet, effectiveMine, allFixed),
+    [track, style, wet, effectiveMine, allFixed],
+  );
+
+  // Temporadas del campeonato (si falla, no hay ajustes de torneo).
+  useEffect(() => {
+    if (!code) return;
+    let cancelled = false;
+    listSeasons(code)
+      .then((result) => {
+        if (!cancelled) setSeasons(result.data ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setSeasons([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [code]);
 
   // Otras pestañas enlazan con ?circuito=<nombre del trazado>.
   const circuito = searchParams.get("circuito");
@@ -467,6 +532,15 @@ export default function Configuracion() {
         </p>
       </header>
 
+      {tournamentIds.length > 0 && (
+        <Panel title="Tu torneo fija estos ajustes">
+          <p className="text-sm font-semibold text-white">
+            {tournamentIds.map((id) => `${byId[id].name} ${show(byId[id], tournamentFixed[id])}`).join(" · ")}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">Los eligió el administrador del torneo para esta temporada.</p>
+        </Panel>
+      )}
+
       <Panel title="Calcula tu configuración">
         <div className="grid gap-3 md:grid-cols-3">
           <label className="flex flex-col gap-1.5">
@@ -534,8 +608,9 @@ export default function Configuracion() {
                       <SettingField
                         key={id}
                         s={s}
-                        mine={mine[id]}
+                        mine={effectiveMine[id]}
                         isFixed={fixed.has(id)}
+                        isTournament={tournamentSet.has(id)}
                         draft={drafts[id]}
                         onNumber={(raw) => {
                           setDrafts((prev) => ({ ...prev, [id]: raw }));
@@ -597,7 +672,7 @@ export default function Configuracion() {
         {CALC_ORDER.map(([group, ids]) => (
           <section key={group}>
             <h3 className="mb-2 mt-6 text-sm font-bold uppercase tracking-wide text-muted-foreground">{group}</h3>
-            <CalcTable ids={ids} rec={rec} mine={mine} fixed={fixed} wet={wet} />
+            <CalcTable ids={ids} rec={rec} mine={effectiveMine} fixed={allFixed} tournament={tournamentSet} wet={wet} />
           </section>
         ))}
       </Panel>
@@ -613,12 +688,12 @@ export default function Configuracion() {
           subirlo y ▼ al bajarlo. La etiqueta <UnmeasuredBadge /> indica que sabemos qué cambia, pero no cuántas décimas por
           vuelta. En multijugador el juego fija el agarre en 50 e ignora antipatinaje, carga aerodinámica y daños.
         </p>
-        <GuideTable list={guideCar} mine={mine} />
+        <GuideTable list={guideCar} mine={effectiveMine} />
       </Panel>
 
       <Panel title="Ajustes de la IA">
         <p className="mb-3 text-sm text-muted-foreground">Estos no cambian tu coche, solo a los rivales.</p>
-        <GuideTable list={guideAi} mine={mine} />
+        <GuideTable list={guideAi} mine={effectiveMine} />
       </Panel>
 
       <Panel title="Qué tan fiable es">

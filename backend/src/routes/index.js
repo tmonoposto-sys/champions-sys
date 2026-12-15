@@ -52,6 +52,7 @@ router.post('/seasons/close', seasonsController.closeSeason);
 router.post('/seasons/reopen', seasonsController.reopenSeason);
 router.post('/seasons/create', seasonsController.createSeason);
 router.post('/seasons/setRegistration', seasonsController.setRegistration);
+router.post('/seasons/setFixedSetup', seasonsController.setFixedSetup);
 
 // Circuits routes
 router.post('/circuits/list', circuitsController.listCircuits);

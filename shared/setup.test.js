@@ -12,6 +12,7 @@ import {
   why,
   encodeShare,
   decodeShare,
+  validateFixedSetup,
 } from './setup.js';
 
 const TRACKS = Object.keys(DEMAND);
@@ -137,4 +138,48 @@ test('SETTINGS tiene todos los ajustes con id único', () => {
   const ids = SETTINGS.map((s) => s.id);
   assert.equal(new Set(ids).size, ids.length);
   assert.equal(ids.length, 24);
+});
+
+test('validateFixedSetup acepta un ajuste fijo válido y devuelve los valores limpios', () => {
+  const sample = { grip: 50, antispin: 10, wing: -50, legacy: 0 };
+  const res = validateFixedSetup(sample);
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.value, sample);
+});
+
+test('validateFixedSetup acepta un objeto vacío (nada fijado)', () => {
+  assert.deepEqual(validateFixedSetup({}), { ok: true, value: {} });
+});
+
+test('validateFixedSetup rechaza valores fuera de rango con el nombre y el rango', () => {
+  const res = validateFixedSetup({ grip: 150 });
+  assert.equal(res.ok, false);
+  assert.match(res.error, /Agarre de neumáticos/);
+  assert.match(res.error, /entre 0 y 100/);
+});
+
+test('validateFixedSetup rechaza un alerón que no es múltiplo de 5', () => {
+  const res = validateFixedSetup({ wing: 47 });
+  assert.equal(res.ok, false);
+  assert.match(res.error, /Alerón/);
+  assert.match(res.error, /múltiplo de 5/);
+});
+
+test('validateFixedSetup rechaza ids desconocidos', () => {
+  const res = validateFixedSetup({ nada: 1 });
+  assert.equal(res.ok, false);
+  assert.match(res.error, /nada/);
+});
+
+test('validateFixedSetup rechaza valores que no son enteros', () => {
+  const res = validateFixedSetup({ grip: 50.5 });
+  assert.equal(res.ok, false);
+  assert.match(res.error, /Agarre de neumáticos/);
+  assert.equal(validateFixedSetup({ grip: '50' }).ok, false);
+});
+
+test('validateFixedSetup rechaza algo que no es un objeto plano', () => {
+  assert.equal(validateFixedSetup(null).ok, false);
+  assert.equal(validateFixedSetup([]).ok, false);
+  assert.equal(validateFixedSetup('grip').ok, false);
 });
