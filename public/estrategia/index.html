@@ -298,8 +298,96 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 <footer>Herramienta independiente hecha por aficionados. Sin relación con los creadores de Monoposto ni con Fórmula 1.</footer>
 </main>
 <script>
-const TRACKS=[{"name":"Baréin","laps":57,"rain":0.0},{"name":"Arabia Saudita","laps":50,"rain":0.0},{"name":"Australia","laps":58,"rain":0.2},{"name":"China","laps":56,"rain":0.4},{"name":"Azerbaiyán","laps":51,"rain":0.2},{"name":"Miami","laps":57,"rain":0.4},{"name":"Imola","laps":63,"rain":0.2},{"name":"Mónaco","laps":78,"rain":0.3},{"name":"Barcelona","laps":66,"rain":0.3},{"name":"Canadá","laps":70,"rain":0.2},{"name":"Austria","laps":71,"rain":0.3},{"name":"Gran Bretaña","laps":52,"rain":0.4},{"name":"Hungría","laps":70,"rain":0.3},{"name":"Bélgica","laps":44,"rain":0.5},{"name":"Países Bajos","laps":72,"rain":0.2},{"name":"Italia","laps":53,"rain":0.3},{"name":"Singapur","laps":62,"rain":0.1},{"name":"Japón","laps":53,"rain":0.3},{"name":"Catar","laps":57,"rain":0.0},{"name":"Austin","laps":56,"rain":0.1},{"name":"México","laps":71,"rain":0.2},{"name":"Brasil","laps":71,"rain":0.2},{"name":"Las Vegas","laps":50,"rain":0.1},{"name":"Abu Dabi","laps":58,"rain":0.0},{"name":"Portimão","laps":63,"rain":0.3},{"name":"Hockenheim","laps":67,"rain":0.3},{"name":"Malasia","laps":56,"rain":0.1},{"name":"Estambul","laps":60,"rain":0.3},{"name":"Mugello","laps":58,"rain":0.2},{"name":"Sochi","laps":54,"rain":0.3},{"name":"Madrid","laps":52,"rain":0.3},{"name":"Magny-Cours","laps":59,"rain":0.3},{"name":"Jerez","laps":68,"rain":0.3},{"name":"Kyalami","laps":73,"rain":0.3},{"name":"Estados Unidos","laps":63,"rain":0.2},{"name":"España","laps":58,"rain":0.1}];
-/* Reglas de neumáticos de Monoposto 7.18, leídas del código del juego. */
+// Circuitos de la guía de Monoposto: nombre en el juego, vueltas y probabilidad de lluvia.
+// Datos de analisis/partida/circuitos.csv (mismo orden), con los nombres de guia/publica/construir.py.
+// Sin dependencias: solo JavaScript plano.
+
+const GAME_TRACKS = [
+  { name: "Baréin", laps: 57, rain: 0.0 },
+  { name: "Arabia Saudita", laps: 50, rain: 0.0 },
+  { name: "Australia", laps: 58, rain: 0.2 },
+  { name: "China", laps: 56, rain: 0.4 },
+  { name: "Azerbaiyán", laps: 51, rain: 0.2 },
+  { name: "Miami", laps: 57, rain: 0.4 },
+  { name: "Imola", laps: 63, rain: 0.2 },
+  { name: "Mónaco", laps: 78, rain: 0.3 },
+  { name: "Barcelona", laps: 66, rain: 0.3 },
+  { name: "Canadá", laps: 70, rain: 0.2 },
+  { name: "Austria", laps: 71, rain: 0.3 },
+  { name: "Gran Bretaña", laps: 52, rain: 0.4 },
+  { name: "Hungría", laps: 70, rain: 0.3 },
+  { name: "Bélgica", laps: 44, rain: 0.5 },
+  { name: "Países Bajos", laps: 72, rain: 0.2 },
+  { name: "Italia", laps: 53, rain: 0.3 },
+  { name: "Singapur", laps: 62, rain: 0.1 },
+  { name: "Japón", laps: 53, rain: 0.3 },
+  { name: "Catar", laps: 57, rain: 0.0 },
+  { name: "Austin", laps: 56, rain: 0.1 },
+  { name: "México", laps: 71, rain: 0.2 },
+  { name: "Brasil", laps: 71, rain: 0.2 },
+  { name: "Las Vegas", laps: 50, rain: 0.1 },
+  { name: "Abu Dabi", laps: 58, rain: 0.0 },
+  { name: "Portimão", laps: 63, rain: 0.3 },
+  { name: "Hockenheim", laps: 67, rain: 0.3 },
+  { name: "Malasia", laps: 56, rain: 0.1 },
+  { name: "Estambul", laps: 60, rain: 0.3 },
+  { name: "Mugello", laps: 58, rain: 0.2 },
+  { name: "Sochi", laps: 54, rain: 0.3 },
+  { name: "Madrid", laps: 52, rain: 0.3 },
+  { name: "Magny-Cours", laps: 59, rain: 0.3 },
+  { name: "Jerez", laps: 68, rain: 0.3 },
+  { name: "Kyalami", laps: 73, rain: 0.3 },
+  { name: "Estados Unidos", laps: 63, rain: 0.2 },
+  { name: "España", laps: 58, rain: 0.1 },
+];
+
+// Circuito (circuitId de circuitMap.ts) -> nombre del trazado en el juego.
+const CIRCUIT_TO_GAME_TRACK = {
+  bahrain: "Baréin",
+  saudi: "Arabia Saudita",
+  australia: "Australia",
+  japan: "Japón",
+  china: "China",
+  miami: "Miami",
+  imola: "Imola",
+  monaco: "Mónaco",
+  canada: "Canadá",
+  spain: "Barcelona",
+  austria: "Austria",
+  silverstone: "Gran Bretaña",
+  hungary: "Hungría",
+  belgium: "Bélgica",
+  netherlands: "Países Bajos",
+  monza: "Italia",
+  azerbaijan: "Azerbaiyán",
+  singapore: "Singapur",
+  usa: "Austin",
+  mexico: "México",
+  brazil: "Brasil",
+  lasvegas: "Las Vegas",
+  qatar: "Catar",
+  abudhabi: "Abu Dabi",
+  turkey: "Estambul",
+  germany: "Hockenheim",
+  tuscan: "Mugello",
+  malaysia: "Malasia",
+  france: "Magny-Cours",
+  illinois: "Estados Unidos",
+  south_africa: "Kyalami",
+  andalucia: "Jerez",
+};
+
+function gameTrackByName(name) {
+  return GAME_TRACKS.find((track) => track.name === name) ?? null;
+}
+
+function gameTrackForCircuit(circuitId) {
+  if (!Object.prototype.hasOwnProperty.call(CIRCUIT_TO_GAME_TRACK, circuitId)) return null;
+  return gameTrackByName(CIRCUIT_TO_GAME_TRACK[circuitId]);
+}
+
+/* Reglas de neumáticos de Monoposto 7.18, leídas del código del juego.
+   Port ES module de guia/publica/logica.cjs: misma lógica y mismos nombres. */
 const FACTOR = { 5: 1, 10: 1, 25: 4, 35: 3, 50: 2, 100: 1 }; // distancia % -> multiplicador de desgaste
 const SETS = { 2: 3, 3: 2, 4: 2, 7: 4, 8: 3 };                 // juegos por piloto
 const MEASURED = 100;                                          // consumo con el que se midió el blando
@@ -488,11 +576,8 @@ function aiGroup(laps, wear, segs, front, runs = 4000) {
   return { share: Object.entries(count).map(([k, v]) => [+k, v / cars.length]).filter((x) => x[1] >= 0.005), windows };
 }
 
-if (typeof module !== "undefined") {
-  module.exports = { FACTOR, SETS, clampPct, wearRates, limitLaps, segments, dryOptions, wetStints, strategy, aiCar, aiGroup, seeded };
-}
-
-/* Interfaz. Usa las funciones de logica.cjs. */
+const TRACKS = GAME_TRACKS;
+/* Interfaz. Usa las funciones de strategy.js (shared) y TRACKS = GAME_TRACKS de gameTracks.js. */
 const $ = (id) => document.getElementById(id);
 const C = {
   2: { n: "Blando", k: "soft", l: "B", temp: "85 a 109" },

@@ -1,4 +1,5 @@
 import { useMemo, type ReactNode } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
 import type { Driver } from "@/services/api";
 import { getDriverRounds, getRounds, getSeasonSummary, orderQualifying } from "@/utils/analytics/premium";
 import { usePublicChampionship } from "../PublicLayout";
@@ -44,6 +45,9 @@ function Chip({ children }: { children: ReactNode }) {
 
 export default function ProximaCarrera({ driverId }: { driverId: string }) {
   const { teams, drivers, races, results, getTeamById, getDriverById, getCircuitInfo } = usePublicChampionship();
+  const { code = "" } = useParams<{ code: string }>();
+  const location = useLocation();
+  const season = new URLSearchParams(location.search).get("season");
   const data = useMemo(() => ({ teams, drivers, races, results }), [teams, drivers, races, results]);
 
   const rounds = useMemo(() => getRounds(data), [data]);
@@ -82,6 +86,14 @@ export default function ProximaCarrera({ driverId }: { driverId: string }) {
   const track = gameTrackFor(race.circuitId);
   const country = info?.country ?? "";
   const dates = formatDates(race.startDate, race.endDate);
+
+  // Enlace a una pestaña de Premium, con el circuito de la carrera y la temporada si había.
+  const tabLink = (tab: "estrategia" | "configuracion"): string => {
+    const params: string[] = [];
+    if (track) params.push(`circuito=${encodeURIComponent(track.game)}`);
+    if (season) params.push(`season=${encodeURIComponent(season)}`);
+    return `/${code}/premium/${tab}${params.length > 0 ? `?${params.join("&")}` : ""}`;
+  };
 
   const colorOf = (item: Driver | undefined): string =>
     item ? item.color || getTeamById(item.teamId)?.color || EMPTY_COLOR : EMPTY_COLOR;
@@ -170,21 +182,21 @@ export default function ProximaCarrera({ driverId }: { driverId: string }) {
       </Panel>
 
       <div className="grid gap-2 md:col-span-2 sm:grid-cols-2">
-        <a href="/estrategia/" className={`${buttonBase} bg-primary text-primary-foreground`}>
+        <Link to={tabLink("estrategia")} className={`${buttonBase} bg-primary text-primary-foreground`}>
           <span>Estrategia de neumáticos</span>
           <span className="text-xs font-normal opacity-80">
-            {track ? `Abre la calculadora con ${track.game} elegido` : "Abre la calculadora"}
+            {track ? `Abre la pestaña con ${track.game} elegido` : "Abre la pestaña"}
           </span>
-        </a>
-        <a
-          href={track ? `/configuracion/#c=${encodeURIComponent(track.game)}` : "/configuracion/"}
+        </Link>
+        <Link
+          to={tabLink("configuracion")}
           className={`${buttonBase} border border-border bg-muted text-white`}
         >
           <span>Configuración del coche</span>
           <span className="text-xs font-normal text-muted-foreground">
-            {track ? `Abre la calculadora con ${track.game} elegido` : "Abre la calculadora"}
+            {track ? `Abre la pestaña con ${track.game} elegido` : "Abre la pestaña"}
           </span>
-        </a>
+        </Link>
       </div>
 
       <div className="md:col-span-2">

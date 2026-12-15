@@ -226,16 +226,121 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 <footer>Herramienta independiente hecha por aficionados. Sin relación con los creadores de Monoposto ni con Fórmula 1.</footer>
 </main>
 <script>
-const TRACKS=[{"name":"Baréin","laps":57,"rain":0.0},{"name":"Arabia Saudita","laps":50,"rain":0.0},{"name":"Australia","laps":58,"rain":0.2},{"name":"China","laps":56,"rain":0.4},{"name":"Azerbaiyán","laps":51,"rain":0.2},{"name":"Miami","laps":57,"rain":0.4},{"name":"Imola","laps":63,"rain":0.2},{"name":"Mónaco","laps":78,"rain":0.3},{"name":"Barcelona","laps":66,"rain":0.3},{"name":"Canadá","laps":70,"rain":0.2},{"name":"Austria","laps":71,"rain":0.3},{"name":"Gran Bretaña","laps":52,"rain":0.4},{"name":"Hungría","laps":70,"rain":0.3},{"name":"Bélgica","laps":44,"rain":0.5},{"name":"Países Bajos","laps":72,"rain":0.2},{"name":"Italia","laps":53,"rain":0.3},{"name":"Singapur","laps":62,"rain":0.1},{"name":"Japón","laps":53,"rain":0.3},{"name":"Catar","laps":57,"rain":0.0},{"name":"Austin","laps":56,"rain":0.1},{"name":"México","laps":71,"rain":0.2},{"name":"Brasil","laps":71,"rain":0.2},{"name":"Las Vegas","laps":50,"rain":0.1},{"name":"Abu Dabi","laps":58,"rain":0.0},{"name":"Portimão","laps":63,"rain":0.3},{"name":"Hockenheim","laps":67,"rain":0.3},{"name":"Malasia","laps":56,"rain":0.1},{"name":"Estambul","laps":60,"rain":0.3},{"name":"Mugello","laps":58,"rain":0.2},{"name":"Sochi","laps":54,"rain":0.3},{"name":"Madrid","laps":52,"rain":0.3},{"name":"Magny-Cours","laps":59,"rain":0.3},{"name":"Jerez","laps":68,"rain":0.3},{"name":"Kyalami","laps":73,"rain":0.3},{"name":"Estados Unidos","laps":63,"rain":0.2},{"name":"España","laps":58,"rain":0.1}];
-/* Guía y calculadora de configuración. Rangos y nombres comprobados en las pantallas del juego 7.18. */
-const $ = (id) => document.getElementById(id);
+// Circuitos de la guía de Monoposto: nombre en el juego, vueltas y probabilidad de lluvia.
+// Datos de analisis/partida/circuitos.csv (mismo orden), con los nombres de guia/publica/construir.py.
+// Sin dependencias: solo JavaScript plano.
+
+const GAME_TRACKS = [
+  { name: "Baréin", laps: 57, rain: 0.0 },
+  { name: "Arabia Saudita", laps: 50, rain: 0.0 },
+  { name: "Australia", laps: 58, rain: 0.2 },
+  { name: "China", laps: 56, rain: 0.4 },
+  { name: "Azerbaiyán", laps: 51, rain: 0.2 },
+  { name: "Miami", laps: 57, rain: 0.4 },
+  { name: "Imola", laps: 63, rain: 0.2 },
+  { name: "Mónaco", laps: 78, rain: 0.3 },
+  { name: "Barcelona", laps: 66, rain: 0.3 },
+  { name: "Canadá", laps: 70, rain: 0.2 },
+  { name: "Austria", laps: 71, rain: 0.3 },
+  { name: "Gran Bretaña", laps: 52, rain: 0.4 },
+  { name: "Hungría", laps: 70, rain: 0.3 },
+  { name: "Bélgica", laps: 44, rain: 0.5 },
+  { name: "Países Bajos", laps: 72, rain: 0.2 },
+  { name: "Italia", laps: 53, rain: 0.3 },
+  { name: "Singapur", laps: 62, rain: 0.1 },
+  { name: "Japón", laps: 53, rain: 0.3 },
+  { name: "Catar", laps: 57, rain: 0.0 },
+  { name: "Austin", laps: 56, rain: 0.1 },
+  { name: "México", laps: 71, rain: 0.2 },
+  { name: "Brasil", laps: 71, rain: 0.2 },
+  { name: "Las Vegas", laps: 50, rain: 0.1 },
+  { name: "Abu Dabi", laps: 58, rain: 0.0 },
+  { name: "Portimão", laps: 63, rain: 0.3 },
+  { name: "Hockenheim", laps: 67, rain: 0.3 },
+  { name: "Malasia", laps: 56, rain: 0.1 },
+  { name: "Estambul", laps: 60, rain: 0.3 },
+  { name: "Mugello", laps: 58, rain: 0.2 },
+  { name: "Sochi", laps: 54, rain: 0.3 },
+  { name: "Madrid", laps: 52, rain: 0.3 },
+  { name: "Magny-Cours", laps: 59, rain: 0.3 },
+  { name: "Jerez", laps: 68, rain: 0.3 },
+  { name: "Kyalami", laps: 73, rain: 0.3 },
+  { name: "Estados Unidos", laps: 63, rain: 0.2 },
+  { name: "España", laps: 58, rain: 0.1 },
+];
+
+// Circuito (circuitId de circuitMap.ts) -> nombre del trazado en el juego.
+const CIRCUIT_TO_GAME_TRACK = {
+  bahrain: "Baréin",
+  saudi: "Arabia Saudita",
+  australia: "Australia",
+  japan: "Japón",
+  china: "China",
+  miami: "Miami",
+  imola: "Imola",
+  monaco: "Mónaco",
+  canada: "Canadá",
+  spain: "Barcelona",
+  austria: "Austria",
+  silverstone: "Gran Bretaña",
+  hungary: "Hungría",
+  belgium: "Bélgica",
+  netherlands: "Países Bajos",
+  monza: "Italia",
+  azerbaijan: "Azerbaiyán",
+  singapore: "Singapur",
+  usa: "Austin",
+  mexico: "México",
+  brazil: "Brasil",
+  lasvegas: "Las Vegas",
+  qatar: "Catar",
+  abudhabi: "Abu Dabi",
+  turkey: "Estambul",
+  germany: "Hockenheim",
+  tuscan: "Mugello",
+  malaysia: "Malasia",
+  france: "Magny-Cours",
+  illinois: "Estados Unidos",
+  south_africa: "Kyalami",
+  andalucia: "Jerez",
+};
+
+function gameTrackByName(name) {
+  return GAME_TRACKS.find((track) => track.name === name) ?? null;
+}
+
+function gameTrackForCircuit(circuitId) {
+  if (!Object.prototype.hasOwnProperty.call(CIRCUIT_TO_GAME_TRACK, circuitId)) return null;
+  return gameTrackByName(CIRCUIT_TO_GAME_TRACK[circuitId]);
+}
+
+// Guía y calculadora de configuración de Monoposto: parte pura (datos y cálculo).
+// Sin DOM, sin localStorage y sin location: lo usan el frontend y las pruebas con node:test.
+// Portado de guia/publica/conf.js. Rangos y nombres comprobados en las pantallas del juego 7.18.
+
+const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+
+function clampSetting(v, s) {
+  return Math.min(s.max, Math.max(s.min, v));
+}
 
 /* Valores internos del juego. En pantalla: (valor + off) x 100, redondeado.
    off = -0.5 en el garaje (de -50 a +50) y +1 en los ajustes eléctricos y el rebufo. */
-const G = (s, v) => (s.opts ? Math.round(Number(v)) : Math.round((Number(v) + (s.off || 0)) * 100));
-const fromG = (s, n) => Math.min(s.max, Math.max(s.min, s.opts ? Math.round(Number(n)) : Number(n) / 100 - (s.off || 0)));
-const sign = (s, n) => (s.off === -0.5 && n > 0 ? `+${n}` : String(n));
-const show = (s, v) => (s.opts ? s.opts[G(s, v)] : sign(s, G(s, v)));
+function G(s, v) {
+  return s.opts ? Math.round(Number(v)) : Math.round((Number(v) + (s.off || 0)) * 100);
+}
+
+function fromG(s, n) {
+  return clampSetting(s.opts ? Math.round(Number(n)) : Number(n) / 100 - (s.off || 0), s);
+}
+
+function sign(s, n) {
+  return s.off === -0.5 && n > 0 ? `+${n}` : String(n);
+}
+
+function show(s, v) {
+  return s.opts ? s.opts[G(s, v)] : sign(s, G(s, v));
+}
 
 /* src: "juego" = efecto leído en el código; "parcial" = se sabe qué toca, no cuánto. */
 const SETTINGS = [
@@ -306,10 +411,10 @@ const SETTINGS = [
   { id: "aipower", where: "Avanzado", name: "Potencia de la IA", ui: "AI Engine Power %", min: 0.7, max: 1, def: 1, car: false, src: "juego",
     up: "Rivales más rápidos.", down: "Rivales más lentos.", note: "No afecta a tu coche." },
 ];
-const byId = Object.fromEntries(SETTINGS.map((s) => [s.id, s]));
-const clamp = (v, s) => Math.min(s.max, Math.max(s.min, v));
 
-/* ---- ajustes de cada piloto: en la página, en el enlace y en este dispositivo ---- */
+const byId = Object.fromEntries(SETTINGS.map((s) => [s.id, s]));
+
+/* ---- ajustes de cada piloto ---- */
 const GROUPS = [
   ["Configuración del coche", ["wing", "brake", "aero"]],
   ["Avanzado", ["grip", "antispin", "downforce", "damage", "power", "brakeeff", "recharge", "discharge", "epower", "espeed", "slip", "cons", "consdiff"]],
@@ -317,19 +422,11 @@ const GROUPS = [
   ["Jugabilidad", ["legacy", "help", "aerolock"]],
 ];
 const MINE_IDS = GROUPS.flatMap(([, ids]) => ids);
-const mine = {};
-const fixed = new Set(); // ajustes que fija el torneo
-function loadMine() {
-  const saved = (() => { try { return JSON.parse(localStorage.getItem("monoposto-ajustes-v2") || "{}"); } catch { return {}; } })();
-  const hash = new URLSearchParams(location.hash.slice(1));
-  for (const s of SETTINGS) {
-    const fromHash = hash.get(s.id);
-    if (fromHash !== null && fromHash !== "" && Number.isFinite(Number(fromHash))) mine[s.id] = fromG(s, fromHash);
-    else mine[s.id] = Number.isFinite(saved[s.id]) ? clamp(saved[s.id], s) : s.def;
-  }
-  const list = hash.has("fijos") ? hash.get("fijos") : (() => { try { return localStorage.getItem("monoposto-fijos") || ""; } catch { return ""; } })();
-  for (const k of list.split(",")) if (byId[k]) fixed.add(k);
-  return hash;
+
+function defaults() {
+  const out = {};
+  for (const s of SETTINGS) out[s.id] = s.def;
+  return out;
 }
 
 /* Carga aerodinámica que pide cada trazado (0 rápido, 1 lento). Sugerencia según el circuito real. */
@@ -341,7 +438,10 @@ const DEMAND = {
   "Catar": 0.6, "Japón": 0.6, "México": 0.6, "Barcelona": 0.65, "Países Bajos": 0.65, "Jerez": 0.65, "Kyalami": 0.65,
   "Madrid": 0.7, "Hungría": 0.8, "Singapur": 0.85, "Mónaco": 0.9,
 };
-const KIND = (d) => (d <= 0.3 ? "rápido, de rectas largas" : d >= 0.7 ? "lento y trabado" : "mixto");
+
+function KIND(d) {
+  return d <= 0.3 ? "rápido, de rectas largas" : d >= 0.7 ? "lento y trabado" : "mixto";
+}
 
 const STYLES = {
   conservador: { aero: 0.55, legacy: 1, help: 2, wing: 0.1, brake: 0.42, antispin: 1, grip: 1, steer: 0.8, accel: 0.4, brakep: 0.5,
@@ -354,8 +454,14 @@ const STYLES = {
     text: "Para sacar todo lo posible del coche: usa las ayudas que te deje el torneo (modo arcade, ayuda Medium, agarre y antipatinaje al máximo) y lleva al límite lo que no esté fijo: mínimo alerón, freno algo atrás para rotar y mando muy rápido." },
 };
 
-function recommend(track, style, wet) {
-  const d = DEMAND[track.name] ?? 0.5, st = STYLES[style];
+/* mine: valores internos actuales (objeto id -> valor). fixed: ids fijados por el torneo (Set o array).
+   Devuelve { d, r, extra }: r = valores recomendados, extra = notas de compensación por id. */
+function recommend(trackName, style, wet, mine = defaults(), fixed = []) {
+  const fixedSet = new Set(fixed);
+  const m = (k) => (mine[k] ?? byId[k].def);
+  const d = own(DEMAND, trackName) ? DEMAND[trackName] : 0.5;
+  if (!own(STYLES, style)) throw new RangeError(`Estilo desconocido: ${style}`);
+  const st = STYLES[style];
   const r = {
     wing: 0.15 + d * 0.7 + st.wing + (wet ? 0.15 : 0),
     brake: st.brake - (wet ? 0.05 : 0),
@@ -370,9 +476,9 @@ function recommend(track, style, wet) {
   };
   /* Compensar lo que fija el torneo con los ajustes que quedan libres. */
   const extra = {};
-  const free = (k) => !fixed.has(k);
+  const free = (k) => !fixedSet.has(k);
   const note = (k, text) => { extra[k] = (extra[k] ? extra[k] + " " : "") + text; };
-  const gap = (k) => (fixed.has(k) ? r[k] - mine[k] : 0); // > 0: el torneo lo deja por debajo de lo ideal
+  const gap = (k) => (fixedSet.has(k) ? r[k] - m(k) : 0); // > 0: el torneo lo deja por debajo de lo ideal
   const g = gap("grip");
   if (g > 0.05) {
     if (free("antispin")) { r.antispin += g * 0.6; note("antispin", "Sube porque el torneo deja el agarre bajo."); }
@@ -391,14 +497,14 @@ function recommend(track, style, wet) {
     if (free("grip")) { r.grip += 0.05; note("grip", "Un poco más: el torneo deja poco alerón."); }
     if (free("brake")) { r.brake -= 0.05; note("brake", "Un paso más hacia Front porque el torneo deja poco alerón."); }
   }
-  for (const k in r) {
+  for (const k of Object.keys(r)) {
     const s = byId[k], step = s.step || 1;
-    r[k] = fixed.has(k) ? mine[k] : fromG(s, Math.round(G(s, clamp(r[k], s)) / step) * step); // múltiplo del paso del juego
+    r[k] = fixedSet.has(k) ? m(k) : fromG(s, Math.round(G(s, clampSetting(r[k], s)) / step) * step); // múltiplo del paso del juego
   }
   return { d, r, extra };
 }
 
-const why = {
+const WHY = {
   wing: (d, wet) => (d <= 0.3 ? "Pista de rectas largas: poco alerón para ganar punta." : d >= 0.7 ? "Muchas curvas lentas: el apoyo vale más que la punta." : "Trazado mixto: alerón intermedio.") + (wet ? " Con lluvia, algo más de apoyo." : ""),
   brake: (d, wet, r) => {
     const g = G(byId.brake, r.brake);
@@ -422,6 +528,65 @@ const why = {
   brakep: (d, wet) => (wet ? "Con lluvia, más progresivo para no bloquear." : "Según tu estilo."),
 };
 
+/* Motivo de un ajuste recomendado. "" si el ajuste no tiene texto. */
+function why(id, d, wet, r = {}) {
+  return own(WHY, id) ? WHY[id](d, wet, r) : "";
+}
+
+/* Enlace/compartir: todos los ajustes del piloto en unidades de juego (G), más fijos y extras (c, e, l...). */
+function encodeShare(mine, fixed = [], extra = {}) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(extra)) p.set(k, String(v));
+  for (const id of MINE_IDS) {
+    const s = byId[id];
+    p.set(id, String(G(s, mine[id] ?? s.def)));
+  }
+  const list = [...fixed].filter((k) => own(byId, k));
+  if (list.length) p.set("fijos", list.join(","));
+  return p.toString();
+}
+
+/* Lee un enlace (string o URLSearchParams). Valores fuera de rango se recortan; lo que falte toma su valor por defecto. */
+function decodeShare(params = "") {
+  const hash = new URLSearchParams(typeof params === "string" ? params.replace(/^[#?]/, "") : params);
+  const mine = {};
+  for (const s of SETTINGS) {
+    const raw = hash.get(s.id);
+    mine[s.id] = raw !== null && raw !== "" && Number.isFinite(Number(raw)) ? fromG(s, raw) : s.def;
+  }
+  const fixed = new Set();
+  if (hash.has("fijos")) for (const k of hash.get("fijos").split(",")) if (own(byId, k)) fixed.add(k);
+  const c = hash.get("c") || null;
+  const e = own(STYLES, hash.get("e") ?? "") ? hash.get("e") : null;
+  const l = ["dry", "wet"].includes(hash.get("l")) ? hash.get("l") : null;
+  return { mine, fixed, c, e, l };
+}
+
+const TRACKS = GAME_TRACKS;
+/* Interfaz de la configuración del coche: solo DOM. La lógica (ajustes, recomendación, enlace) está en setup.js
+   y los circuitos en gameTracks.js; ambos se embeben antes que este archivo en construir.py. */
+const $ = (id) => document.getElementById(id);
+
+/* ---- ajustes de cada piloto: en la página, en el enlace y en este dispositivo ---- */
+const mine = {};
+const fixed = new Set(); // ajustes que fija el torneo
+function loadMine() {
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("monoposto-ajustes-v2") || "{}"); } catch { return {}; } })();
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const link = decodeShare(location.hash);
+  for (const s of SETTINGS) {
+    const fromHash = hash.get(s.id);
+    if (fromHash !== null && fromHash !== "" && Number.isFinite(Number(fromHash))) mine[s.id] = link.mine[s.id];
+    else mine[s.id] = Number.isFinite(saved[s.id]) ? clampSetting(saved[s.id], s) : s.def;
+  }
+  if (hash.has("fijos")) for (const k of link.fixed) fixed.add(k);
+  else {
+    const list = (() => { try { return localStorage.getItem("monoposto-fijos") || ""; } catch { return ""; } })();
+    for (const k of list.split(",")) if (byId[k]) fixed.add(k);
+  }
+  return link;
+}
+
 function bar(s, value, mark) {
   if (s.opts) return "";
   const p = (v) => ((v - s.min) / (s.max - s.min)) * 100;
@@ -441,7 +606,7 @@ function drawGuide() {
 
 function drawCalc() {
   const track = TRACKS[+$("ctrack").value], style = $("cstyle").value, wet = $("cwet").value === "wet";
-  const { d, r, extra } = recommend(track, style, wet);
+  const { d, r, extra } = recommend(track.name, style, wet, mine, fixed);
   $("ckind").textContent = `${track.name}: trazado ${KIND(d)} · ${track.laps} vueltas al 100 % · lluvia ${Math.round(track.rain * 100)} %`;
   $("cstyletext").textContent = STYLES[style].text;
   const order = [["Configuración del coche", ["wing", "brake", "aero"]], ["Avanzado", ["downforce", "power", "antispin", "grip"]], ["Controles", ["steer", "accel", "brakep"]], ["Jugabilidad", ["legacy", "help"]]];
@@ -449,7 +614,7 @@ function drawCalc() {
     ids.map((k) => {
       const s = byId[k], diff = G(s, r[k]) - G(s, mine[k]);
       const tag = fixed.has(k) ? '<span class="ok">fijo</span>' : s.opts ? (diff ? '<span class="up">▲ cambiar</span>' : '<span class="ok">igual</span>') : Math.abs(diff) < 5 ? '<span class="ok">igual</span>' : diff > 0 ? '<span class="up">▲ subir</span>' : '<span class="down">▼ bajar</span>';
-      return `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small></td><td class="num big">${show(s, r[k])}${bar(s, r[k], mine[k])}</td><td class="num">${show(s, mine[k])} ${tag}</td><td>${fixed.has(k) ? "Lo fija el torneo." : why[k](d, wet, r) + (k === "aero" && (r.legacy || r.help >= 3) ? " <b>Con tu modo arcade o la ayuda en High, este ajuste no cuenta.</b>" : "") + (extra[k] ? ` <b>${extra[k]}</b>` : "")}</td></tr>`;
+      return `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small></td><td class="num big">${show(s, r[k])}${bar(s, r[k], mine[k])}</td><td class="num">${show(s, mine[k])} ${tag}</td><td>${fixed.has(k) ? "Lo fija el torneo." : why(k, d, wet, r) + (k === "aero" && (r.legacy || r.help >= 3) ? " <b>Con tu modo arcade o la ayuda en High, este ajuste no cuenta.</b>" : "") + (extra[k] ? ` <b>${extra[k]}</b>` : "")}</td></tr>`;
     }).join("") + "</table></div>").join("");
 }
 
@@ -460,12 +625,12 @@ function drawInputs() {
     return `<div class="field"><label for="in-${k}"><span>${s.name}<small class="gamename">${s.ui}</small></span><input id="in-${k}" data-id="${k}" type="number" inputmode="numeric" min="${G(s, s.min)}" max="${G(s, s.max)}" step="${s.step || 1}" value="${G(s, mine[k])}"><small>${show(s, s.min)} a ${show(s, s.max)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}${s.step ? `, de ${s.step} en ${s.step}` : ""}</small></label><label class="lock"><input type="checkbox" data-fix="${k}" ${fixed.has(k) ? "checked" : ""}> Fijo por el torneo</label></div>`;
   }).join("") + "</div>").join("");
 }
+
 function shareUrl() {
-  const p = new URLSearchParams({ c: TRACKS[+$("ctrack").value].name, e: $("cstyle").value, l: $("cwet").value });
-  for (const k of MINE_IDS) p.set(k, G(byId[k], mine[k]));
-  if (fixed.size) p.set("fijos", [...fixed].join(","));
-  return `${location.origin}${location.pathname}#${p}`;
+  const extra = { c: TRACKS[+$("ctrack").value].name, e: $("cstyle").value, l: $("cwet").value };
+  return `${location.origin}${location.pathname}#${encodeShare(mine, fixed, extra)}`;
 }
+
 function refresh() {
   history.replaceState(null, "", shareUrl());
   try { localStorage.setItem("monoposto-ajustes-v2", JSON.stringify(mine)); localStorage.setItem("monoposto-fijos", [...fixed].join(",")); } catch {}
@@ -473,12 +638,12 @@ function refresh() {
   drawCalc();
 }
 
-const hash = loadMine();
+const link = loadMine();
 $("ctrack").innerHTML = TRACKS.map((t, i) => [t.name, i]).sort((a, b) => a[0].localeCompare(b[0], "es")).map(([n, i]) => `<option value="${i}">${n}</option>`).join("");
-const wanted = TRACKS.findIndex((t) => t.name === (hash.get("c") || "Canadá"));
+const wanted = TRACKS.findIndex((t) => t.name === (link.c || "Canadá"));
 $("ctrack").value = String(wanted >= 0 ? wanted : TRACKS.findIndex((t) => t.name === "Canadá"));
-if (STYLES[hash.get("e")]) $("cstyle").value = hash.get("e");
-if (["dry", "wet"].includes(hash.get("l"))) $("cwet").value = hash.get("l");
+if (link.e) $("cstyle").value = link.e;
+if (link.l) $("cwet").value = link.l;
 drawInputs();
 $("mine").addEventListener("change", (e) => {
   const k = e.target.dataset.fix; if (!k) return;

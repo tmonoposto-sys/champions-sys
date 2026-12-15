@@ -5,12 +5,13 @@ import { usePublicChampionship } from "./PublicLayout";
 import { usePublicFiltersStore } from "@/stores/publicFiltersStore";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
-import { Panel } from "./premium/components";
 import MiTemporada from "./premium/MiTemporada";
 import Duelo from "./premium/Duelo";
 import Simulador from "./premium/Simulador";
 import QueNecesito from "./premium/QueNecesito";
 import ProximaCarrera from "./premium/ProximaCarrera";
+import Estrategia from "./premium/Estrategia";
+import Configuracion from "./premium/Configuracion";
 
 const TABS = [
   { slug: "mi-temporada", label: "Mi temporada" },
@@ -57,35 +58,9 @@ const PublicPremium: React.FC = () => {
       case "proxima-carrera":
         return <ProximaCarrera driverId={selectedDriver?._id ?? ""} />;
       case "estrategia":
-        return (
-          <Panel title="Estrategia">
-            <p className="text-sm text-muted-foreground">
-              Herramienta para planear la estrategia de carrera. Se abre en una página aparte.
-            </p>
-            <a
-              href="/estrategia/"
-              target="_self"
-              className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-md bg-primary-strong px-4 text-sm font-bold text-white hover:opacity-90"
-            >
-              Abrir calculadora de estrategia
-            </a>
-          </Panel>
-        );
+        return <Estrategia />;
       case "configuracion":
-        return (
-          <Panel title="Configuración">
-            <p className="text-sm text-muted-foreground">
-              Herramienta para ajustar la configuración. Se abre en una página aparte.
-            </p>
-            <a
-              href="/configuracion/"
-              target="_self"
-              className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-md bg-primary-strong px-4 text-sm font-bold text-white hover:opacity-90"
-            >
-              Abrir calculadora de configuración
-            </a>
-          </Panel>
-        );
+        return <Configuracion />;
     }
   };
 
