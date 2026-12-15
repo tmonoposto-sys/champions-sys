@@ -148,8 +148,15 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 .range{position:relative;height:8px;background:var(--panel2);border-radius:2px;margin-top:6px;min-width:90px}
 .range .fill{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:2px}
 .range .def{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--muted)}
+.ends{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);text-transform:uppercase;margin-top:2px}
 .range .mine{position:absolute;top:-5px;width:10px;height:18px;margin-left:-5px;border:2px solid var(--medium);border-radius:2px}
 .up{color:#4cd07d;font-weight:700}.down{color:#ff6b6b;font-weight:700}.ok{color:var(--muted)}
+.gamename{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+#tus label>span{color:var(--text);font-weight:600}
+#tus{margin:14px 0}#tus .controls{margin-top:8px}#tus small{font-size:11px;color:var(--muted)}
+.buttons{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.buttons button{font:700 15px var(--font);background:var(--redfill);color:#fff;border:1px solid var(--red);border-radius:3px;padding:9px 14px;cursor:pointer}
+.buttons button.ghost{background:var(--panel2);border-color:var(--line);color:var(--text)}
 .keyline{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin:8px 0 0}
 .keyline i{display:inline-block;vertical-align:middle;margin-right:6px}
 @media (max-width:620px){
@@ -182,15 +189,18 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
     </div>
     <p class="note" id="ckind"></p>
     <p class="note" id="cstyletext"></p>
-    <div class="keyline"><span><i style="width:18px;height:8px;background:var(--red)"></i>Recomendado</span><span><i style="width:10px;height:14px;border:2px solid var(--medium)"></i>Tu ajuste actual</span><span><i style="width:2px;height:14px;background:var(--muted)"></i>Por defecto del juego</span></div>
+    <details id="tus" open><summary>Tus ajustes (escríbelos tal como los ves en el juego)</summary><div id="mine"></div>
+      <p class="note">Se guardan en este teléfono y van dentro del enlace para compartir.</p>
+      <div class="buttons"><button type="button" id="share">Compartir mi configuración</button><button type="button" id="reset" class="ghost">Volver a los valores del juego</button></div><p class="note" id="shared" aria-live="polite"></p></details>
+    <div class="keyline"><span><i style="width:18px;height:8px;background:var(--red)"></i>Recomendado</span><span><i style="width:10px;height:14px;border:2px solid var(--medium)"></i>Tu valor</span><span><i style="width:2px;height:14px;background:var(--muted)"></i>Por defecto del juego</span></div>
     <div id="cout" aria-live="polite"></div>
   </div>
-  <p class="note">"Tu ajuste" es el de tu partida del 14 de diciembre. Las recomendaciones son una sugerencia según el trazado real de cada circuito y el efecto que tiene cada ajuste en el código; pruébalas en entrenamiento.</p>
+  <p class="note">Los números son los que muestra el juego en cada pantalla. Las recomendaciones son una sugerencia según el trazado real de cada circuito y el efecto que tiene cada ajuste en el código; pruébalas en entrenamiento.</p>
 </section>
 
 <section id="guia">
   <h2>Qué hace cada ajuste</h2>
-  <p class="lead">Rangos leídos de los deslizadores del juego. En multijugador el juego fija el agarre en 0,5 e ignora antipatinaje, carga aerodinámica, suspensión y daños.</p>
+  <p class="lead">Rangos leídos de los deslizadores del juego. Nombres y rangos tal como salen en el juego. En multijugador el juego fija el agarre en 50 e ignora antipatinaje, carga aerodinámica y daños.</p>
   <div class="panel tblwrap"><table class="set" id="guidecar"></table></div>
 </section>
 
@@ -203,7 +213,8 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 <section id="fiable">
   <h2>Qué tan fiable es</h2>
   <ul class="facts">
-    <li>Los rangos salen de los archivos del juego y la dirección de cada efecto, de su código (versión 7.18). No es información oficial.</li>
+    <li>Nombres, rangos y escala salen de las pantallas del juego; la dirección de cada efecto, de su código (versión 7.18). No es información oficial.</li>
+    <li>Todos los deslizadores cambian de 1 en 1.</li>
     <li>De alerón, consumo y potencia se conoce la fórmula. Del resto se sabe qué toca, pero no cuántas décimas por vuelta.</li>
     <li>Las recomendaciones por circuito y estilo son sugerencias, no datos del juego.</li>
   </ul>
@@ -212,59 +223,94 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 </main>
 <script>
 const TRACKS=[{"name":"Baréin","laps":57,"rain":0.0},{"name":"Arabia Saudita","laps":50,"rain":0.0},{"name":"Australia","laps":58,"rain":0.2},{"name":"China","laps":56,"rain":0.4},{"name":"Azerbaiyán","laps":51,"rain":0.2},{"name":"Miami","laps":57,"rain":0.4},{"name":"Imola","laps":63,"rain":0.2},{"name":"Mónaco","laps":78,"rain":0.3},{"name":"Barcelona","laps":66,"rain":0.3},{"name":"Canadá","laps":70,"rain":0.2},{"name":"Austria","laps":71,"rain":0.3},{"name":"Gran Bretaña","laps":52,"rain":0.4},{"name":"Hungría","laps":70,"rain":0.3},{"name":"Bélgica","laps":44,"rain":0.5},{"name":"Países Bajos","laps":72,"rain":0.2},{"name":"Italia","laps":53,"rain":0.3},{"name":"Singapur","laps":62,"rain":0.1},{"name":"Japón","laps":53,"rain":0.3},{"name":"Catar","laps":57,"rain":0.0},{"name":"Austin","laps":56,"rain":0.1},{"name":"México","laps":71,"rain":0.2},{"name":"Brasil","laps":71,"rain":0.2},{"name":"Las Vegas","laps":50,"rain":0.1},{"name":"Abu Dabi","laps":58,"rain":0.0},{"name":"Portimão","laps":63,"rain":0.3},{"name":"Hockenheim","laps":67,"rain":0.3},{"name":"Malasia","laps":56,"rain":0.1},{"name":"Estambul","laps":60,"rain":0.3},{"name":"Mugello","laps":58,"rain":0.2},{"name":"Sochi","laps":54,"rain":0.3},{"name":"Madrid","laps":52,"rain":0.3},{"name":"Magny-Cours","laps":59,"rain":0.3},{"name":"Jerez","laps":68,"rain":0.3},{"name":"Kyalami","laps":73,"rain":0.3},{"name":"Estados Unidos","laps":63,"rain":0.2},{"name":"España","laps":58,"rain":0.1}];
-/* Guía y calculadora de configuración. Datos de rangos leídos de la APK 7.18. */
+/* Guía y calculadora de configuración. Rangos y nombres comprobados en las pantallas del juego 7.18. */
 const $ = (id) => document.getElementById(id);
-const fmt = (v, d = 2) => Number(v).toLocaleString("es", { minimumFractionDigits: 0, maximumFractionDigits: d });
+
+/* Valores internos del juego. En pantalla: (valor + off) x 100, redondeado.
+   off = -0.5 en el garaje (de -50 a +50) y +1 en los ajustes eléctricos y el rebufo. */
+const G = (s, v) => Math.round((Number(v) + (s.off || 0)) * 100);
+const fromG = (s, n) => Math.min(s.max, Math.max(s.min, Number(n) / 100 - (s.off || 0)));
+const sign = (s, n) => (s.off === -0.5 && n > 0 ? `+${n}` : String(n));
+const show = (s, v) => sign(s, G(s, v));
 
 /* src: "juego" = efecto leído en el código; "parcial" = se sabe qué toca, no cuánto. */
 const SETTINGS = [
-  // menú Avanzado (global)
-  { id: "grip", where: "Avanzado", name: "Agarre de neumáticos", ui: "Steer assist", min: 0, max: 1, def: 0.6, mine: 0.55, car: true, src: "juego",
+  // configuración del coche, antes de cada sesión
+  { id: "wing", where: "Configuración del coche", name: "Alerón", ui: "Wings Setup", min: 0, max: 1, def: 0.5, off: -0.5, ends: ["Speed", "Grip"], car: true, src: "juego",
+    up: "Hacia Grip: más apoyo en curva y menos velocidad punta.", down: "Hacia Speed: más velocidad punta y menos apoyo en curva.",
+    note: "De -50 a +50 la velocidad máxima baja 16 unidades." },
+  { id: "brake", where: "Configuración del coche", name: "Balance de frenos", ui: "Brake Balance", min: 0, max: 1, def: 0.5, off: -0.5, ends: ["Front", "Rear"], car: true, src: "juego",
+    up: "Hacia Rear: más freno detrás; el coche gira más al frenar, pero puede cruzarse.", down: "Hacia Front: más freno delante; más estable, pero tiende a irse de frente.",
+    note: "0 reparte por igual." },
+  { id: "aero", where: "Configuración del coche", name: "Balance aerodinámico", ui: "Aero Balance", min: 0, max: 1, def: 0.5, off: -0.5, ends: ["Front", "Rear"], car: true, src: "parcial",
+    up: "Hacia Rear: más apoyo atrás.", down: "Hacia Front: más apoyo delante.",
+    note: "El juego lo usa para el agarre de cada eje al frenar. La suspensión de esta versión queda fija, sea cual sea la era." },
+  // Avanzado
+  { id: "grip", where: "Avanzado", name: "Agarre de neumáticos", ui: "Tyre Grip Level", min: 0, max: 1, def: 0.6, car: true, src: "juego",
     up: "El coche sigue mejor la dirección: desliza menos y es más estable.", down: "Más deslizamiento; el coche rota más y cuesta más controlarlo.",
-    note: "Funciona como una ayuda que corrige el derrape. En multijugador el juego lo fija en 0,5." },
-  { id: "antispin", where: "Avanzado", name: "Antipatinaje", ui: "Antispin", min: 0, max: 1, def: 0.1, mine: 0.45, car: true, src: "parcial",
+    note: "Funciona como una ayuda que corrige el derrape. En multijugador el juego lo fija en 50." },
+  { id: "antispin", where: "Avanzado", name: "Antipatinaje", ui: "Anti-Spin Level", min: 0, max: 1, def: 0.1, car: true, src: "parcial",
     up: "Menos patinaje al acelerar, sobre todo en curvas lentas y con lluvia.", down: "Más patinaje si aceleras a fondo saliendo de curva.",
     note: "Es un control de tracción. No se midió si resta aceleración. En multijugador queda fijo." },
-  { id: "downforce", where: "Avanzado", name: "Carga aerodinámica", ui: "DownForce Factor level", min: 0.5, max: 2, def: 1, mine: 2, car: true, src: "juego",
+  { id: "downforce", where: "Avanzado", name: "Carga aerodinámica", ui: "Downforce Level", min: 0.5, max: 2, def: 1, car: true, src: "juego",
     up: "Más empuje hacia el suelo: más agarre en curvas rápidas.", down: "Menos agarre a alta velocidad.",
     note: "El empuje crece con la velocidad. En el código no encontré que reste velocidad punta. En multijugador queda fijo." },
-  { id: "power", where: "Avanzado", name: "Potencia del motor", ui: "Engine Power", min: 0.7, max: 1, def: 1, mine: 1, car: true, src: "juego",
-    up: "Más par y más velocidad punta; también aumenta lo que dan el ERS y el DRS.", down: "Coche más lento en todo.",
-    note: "Solo tu coche. No encontré desventaja en usar el máximo." },
-  { id: "damage", where: "Avanzado", name: "Daños", ui: "Damage level", min: 0, max: 3, def: 0.2, mine: 0, car: true, src: "parcial",
+  { id: "damage", where: "Avanzado", name: "Daños", ui: "Damage Level", min: 0, max: 3, def: 0.2, car: true, src: "parcial",
     up: "Los choques dañan más el coche (y te pueden mandar a boxes).", down: "En 0 los golpes no dañan.",
     note: "Se aplica a todos los coches de la carrera, también a la IA." },
-  { id: "steer", where: "Controles", name: "Sensibilidad de dirección", ui: "Steer sensitivity", min: 0, max: 2, def: 0.5, mine: 1.62, car: true, src: "parcial",
-    up: "Gira más con el mismo movimiento: más rápido, más nervioso.", down: "Respuesta más suave y precisa.", note: "Cambia tu mando, no la física del coche." },
-  { id: "accel", where: "Controles", name: "Sensibilidad del acelerador", ui: "Accelerator pressure", min: 0.1, max: 1, def: 0.5, mine: 0.6, car: true, src: "parcial",
-    up: "Llegas antes a fondo: más agresivo, más patinaje.", down: "Más control al dosificar.", note: "Cambia tu mando, no la física del coche." },
-  { id: "brakep", where: "Controles", name: "Sensibilidad del freno", ui: "Brake pressure", min: 0.1, max: 1, def: 0.5, mine: 0.68, car: true, src: "parcial",
-    up: "Frenada más fuerte con menos recorrido: riesgo de bloquear.", down: "Frenada más progresiva.", note: "Cambia tu mando, no la física del coche." },
-  { id: "perfdiff", where: "Avanzado", name: "Diferencia de rendimiento", ui: "BrakeEfficiency", min: 0.5, max: 1.5, def: 1, mine: 1.1, car: true, src: "parcial",
-    up: "Más diferencia de ritmo entre blando, medio y duro.", down: "Los compuestos rinden más parecido.", note: "No cambia el desgaste. No se midió cuántos segundos." },
-  { id: "cons", where: "Avanzado", name: "Consumo de neumáticos", ui: "TyreConsumption", min: 0.1, max: 1.5, def: 1, mine: 0.1, car: true, src: "juego",
-    up: "Las gomas se gastan más rápido: más paradas.", down: "Al mínimo (0,1) casi no se gastan y nadie para.", note: "Multiplica el desgaste de todos. Ver la calculadora de estrategia." },
-  { id: "consdiff", where: "Avanzado", name: "Diferencia de consumo", ui: "TyreConsumptionDifference", min: 0.5, max: 1.5, def: 1, mine: 1, car: true, src: "juego",
+  { id: "power", where: "Avanzado", name: "Potencia del motor", ui: "Player Engine Power %", min: 0.7, max: 1, def: 1, car: true, src: "juego",
+    up: "Más par y más velocidad punta; también aumenta lo que dan el ERS y el DRS.", down: "Coche más lento en todo.",
+    note: "Solo tu coche. No encontré desventaja en usar el máximo." },
+  { id: "brakeeff", where: "Avanzado", name: "Eficiencia de frenos", ui: "Brake Efficiency %", min: 0.5, max: 1.5, def: 1, car: true, src: "parcial",
+    up: "Frenadas más fuertes y cortas.", down: "Necesitas frenar antes.", note: "El juego la aplica a la fuerza de frenada." },
+  { id: "recharge", where: "Avanzado", name: "Recarga eléctrica", ui: "Electric Recharge Rate %", min: -1, max: 2, def: 1, off: 1, car: true, src: "parcial",
+    up: "La batería del ERS se recarga antes.", down: "Recarga más lenta.", note: "Se aplica a todos los coches." },
+  { id: "discharge", where: "Avanzado", name: "Gasto eléctrico", ui: "Electric Discharge Rate %", min: -0.9, max: 2, def: 1, off: 1, car: true, src: "parcial",
+    up: "El ERS vacía la batería más rápido.", down: "La batería dura más usando el ERS.", note: "Se aplica a todos los coches." },
+  { id: "epower", where: "Avanzado", name: "Potencia eléctrica", ui: "Electric Power Increase %", min: -1, max: 2, def: 1, off: 1, car: true, src: "parcial",
+    up: "El ERS da más empuje al acelerar.", down: "El ERS empuja menos.", note: "Se aplica a todos los coches." },
+  { id: "espeed", where: "Avanzado", name: "Velocidad eléctrica", ui: "Electric Top Speed Increase %", min: -1, max: 2, def: 1, off: 1, car: true, src: "parcial",
+    up: "Más velocidad punta con el ERS activo.", down: "Menos velocidad extra con el ERS.", note: "Se aplica a todos los coches." },
+  { id: "slip", where: "Avanzado", name: "Rebufo", ui: "Slipstream Efficiency %", min: -1, max: 2, def: 1, off: 1, car: true, src: "parcial",
+    up: "Detrás de otro coche ganas más velocidad: más fácil adelantar.", down: "El rebufo ayuda menos.", note: "Se aplica a todos los coches." },
+  { id: "cons", where: "Avanzado", name: "Consumo de neumáticos", ui: "Tyre Consumption %", min: 0.1, max: 1.5, def: 1, car: true, src: "juego",
+    up: "Las gomas se gastan más rápido: más paradas.", down: "Al mínimo (10) casi no se gastan y nadie para.", note: "Multiplica el desgaste de todos. Ver la calculadora de estrategia." },
+  { id: "consdiff", where: "Avanzado", name: "Diferencia de consumo", ui: "Tyre Consumption Difference %", min: 0.5, max: 1.5, def: 1, car: true, src: "juego",
     up: "El duro y el medio duran mucho más que el blando.", down: "Los tres se gastan parecido.", note: "El blando no cambia." },
-  // garaje (por carrera)
-  { id: "wing", where: "Garaje", name: "Alerón", ui: "Wing Setup", min: 0, max: 1, def: 0.5, mine: 0, car: true, src: "juego",
-    up: "Más apoyo en curva y menos velocidad punta (hasta 8 menos que en 0,5).", down: "Más velocidad punta (hasta 8 más) y menos apoyo en curva.",
-    note: "La velocidad máxima cambia 16 unidades de 0 a 1." },
-  { id: "brake", where: "Garaje", name: "Balance de frenos", ui: "BrakeBalance", min: 0, max: 1, def: 0.5, mine: 0.4, car: true, src: "juego",
-    up: "Más freno detrás: el coche gira más al frenar, pero puede cruzarse.", down: "Más freno delante: más estable, pero tiende a irse de frente.",
-    note: "0,5 reparte por igual." },
-  { id: "susp", where: "Garaje", name: "Suspensión", ui: "LoadBalance", min: 0, max: 1, def: 0.5, mine: 0, car: true, src: "parcial",
-    up: "Más recorrido de suspensión (unos 5 cm en 1).", down: "Menos recorrido (unos 3 cm en 0): más firme y bajo.",
-    note: "Cambia el recorrido de las 4 ruedas. No se midió el efecto en el tiempo por vuelta." },
-  { id: "fuel", where: "Garaje", name: "Combustible", ui: "RefuelLevel", min: 0, max: 1, def: 0.5, mine: 0.2, car: true, src: "juego",
-    up: "Más autonomía, pero el coche pesa más y tiene menos par.", down: "Más par y más rápido, pero te puedes quedar sin combustible.",
-    note: "El par sube a medida que se vacía el depósito. Gastas más cuanto más aceleras." },
+  // controles
+  { id: "steer", where: "Controles", name: "Sensibilidad de dirección", ui: "Steer Sensitivity", min: 0, max: 2, def: 0.5, car: true, src: "parcial",
+    up: "Gira más con el mismo movimiento: más rápido, más nervioso.", down: "Respuesta más suave y precisa.", note: "Cambia tu mando, no la física del coche." },
+  { id: "accel", where: "Controles", name: "Sensibilidad del acelerador", ui: "Accelerator Pressure", min: 0.1, max: 1, def: 0.5, car: true, src: "parcial",
+    up: "Llegas antes a fondo: más agresivo, más patinaje.", down: "Más control al dosificar.", note: "Cambia tu mando, no la física del coche." },
+  { id: "brakep", where: "Controles", name: "Sensibilidad del freno", ui: "Brake Pressure", min: 0.1, max: 1, def: 0.5, car: true, src: "parcial",
+    up: "Frenada más fuerte con menos recorrido: riesgo de bloquear.", down: "Frenada más progresiva.", note: "Cambia tu mando, no la física del coche." },
   // no tocan tu coche
-  { id: "aggr", where: "Avanzado", name: "Agresividad de la IA", ui: "Aggressiveness (en el archivo, maxSpeed)", min: 0.5, max: 1.5, def: 1, mine: 0.65, car: false, src: "juego",
+  { id: "aggr", where: "Avanzado", name: "Agresividad de la IA", ui: "AI Aggressiveness %", min: 0.5, max: 1.5, def: 1, car: false, src: "juego",
     up: "Los rivales atacan más y marcan mejores tiempos en clasificación.", down: "IA más tranquila.", note: "No afecta a tu coche." },
-  { id: "aipower", where: "Avanzado", name: "Potencia de la IA", ui: "AI Engine Power", min: 0.7, max: 1, def: 1, mine: 1, car: false, src: "juego",
+  { id: "aipower", where: "Avanzado", name: "Potencia de la IA", ui: "AI Engine Power %", min: 0.7, max: 1, def: 1, car: false, src: "juego",
     up: "Rivales más rápidos.", down: "Rivales más lentos.", note: "No afecta a tu coche." },
 ];
+const byId = Object.fromEntries(SETTINGS.map((s) => [s.id, s]));
+const clamp = (v, s) => Math.min(s.max, Math.max(s.min, v));
+
+/* ---- ajustes de cada piloto: en la página, en el enlace y en este dispositivo ---- */
+const GROUPS = [
+  ["Configuración del coche", ["wing", "brake", "aero"]],
+  ["Avanzado", ["grip", "antispin", "downforce", "damage", "power", "brakeeff", "recharge", "discharge", "epower", "espeed", "slip", "cons", "consdiff"]],
+  ["Controles", ["steer", "accel", "brakep"]],
+];
+const MINE_IDS = GROUPS.flatMap(([, ids]) => ids);
+const mine = {};
+function loadMine() {
+  const saved = (() => { try { return JSON.parse(localStorage.getItem("monoposto-ajustes-v2") || "{}"); } catch { return {}; } })();
+  const hash = new URLSearchParams(location.hash.slice(1));
+  for (const s of SETTINGS) {
+    const fromHash = hash.get(s.id);
+    if (fromHash !== null && fromHash !== "" && Number.isFinite(Number(fromHash))) mine[s.id] = fromG(s, fromHash);
+    else mine[s.id] = Number.isFinite(saved[s.id]) ? clamp(saved[s.id], s) : s.def;
+  }
+  return hash;
+}
 
 /* Carga aerodinámica que pide cada trazado (0 rápido, 1 lento). Sugerencia según el circuito real. */
 const DEMAND = {
@@ -278,23 +324,20 @@ const DEMAND = {
 const KIND = (d) => (d <= 0.3 ? "rápido, de rectas largas" : d >= 0.7 ? "lento y trabado" : "mixto");
 
 const STYLES = {
-  conservador: { name: "Conservador", wing: 0.1, brake: 0.42, susp: 0.5, antispin: 0.55, grip: 0.7, steer: 0.8, accel: 0.4, brakep: 0.5, fuel: 0.05,
+  conservador: { wing: 0.1, brake: 0.42, antispin: 0.55, grip: 0.7, steer: 0.8, accel: 0.4, brakep: 0.5,
     text: "Prioriza terminar sin errores: más apoyo, frenada estable y mando suave." },
-  equilibrado: { name: "Equilibrado", wing: 0, brake: 0.46, susp: 0.5, antispin: 0.35, grip: 0.6, steer: 1.1, accel: 0.55, brakep: 0.6, fuel: 0,
+  equilibrado: { wing: 0, brake: 0.46, antispin: 0.35, grip: 0.6, steer: 1.1, accel: 0.55, brakep: 0.6,
     text: "Punto de partida para la mayoría de pilotos." },
-  agresivo: { name: "Agresivo", wing: -0.1, brake: 0.5, susp: 0.4, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75, fuel: -0.05,
+  agresivo: { wing: -0.1, brake: 0.5, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75,
     text: "Busca velocidad punta y frenadas al límite para adelantar. Pide más precisión." },
 };
-const clamp = (v, s) => Math.min(s.max, Math.max(s.min, v));
-const byId = Object.fromEntries(SETTINGS.map((s) => [s.id, s]));
 
 function recommend(track, style, wet) {
   const d = DEMAND[track.name] ?? 0.5, st = STYLES[style];
   const r = {
     wing: 0.15 + d * 0.7 + st.wing + (wet ? 0.15 : 0),
     brake: st.brake - (wet ? 0.04 : 0),
-    susp: st.susp + (d >= 0.7 ? 0.1 : 0) + (wet ? 0.1 : 0),
-    fuel: null,
+    aero: 0.5,
     downforce: 2, power: 1,
     antispin: st.antispin + (wet ? 0.3 : 0) + (d >= 0.7 ? 0.05 : 0),
     grip: st.grip + (wet ? 0.1 : 0),
@@ -302,14 +345,14 @@ function recommend(track, style, wet) {
     accel: st.accel - (wet ? 0.1 : 0),
     brakep: st.brakep - (wet ? 0.1 : 0),
   };
-  for (const k in r) if (r[k] !== null) r[k] = Math.round(clamp(r[k], byId[k]) * 100) / 100;
+  for (const k in r) r[k] = clamp(r[k], byId[k]);
   return { d, r };
 }
 
 const why = {
   wing: (d, wet) => (d <= 0.3 ? "Pista de rectas largas: poco alerón para ganar punta." : d >= 0.7 ? "Muchas curvas lentas: el apoyo vale más que la punta." : "Trazado mixto: alerón intermedio.") + (wet ? " Con lluvia, algo más de apoyo." : ""),
   brake: (d, wet) => (wet ? "Con lluvia, freno más adelante para no cruzar el coche." : "Ligeramente adelante para frenar estable."),
-  susp: (d, wet) => (wet || d >= 0.7 ? "Algo más de recorrido para pianos y baches." : "Punto medio."),
+  aero: () => "Neutro: no se midió cuánto cambia. Pruébalo tú en entrenamiento.",
   downforce: () => "Máximo: no encontré desventaja en el código. Si el torneo lo fija, usa el valor del torneo.",
   power: () => "Máximo: es tu potencia y no tiene contra.",
   antispin: (d, wet) => (wet ? "Con lluvia, más control de tracción." : d >= 0.7 ? "Salidas de curva lentas: un poco más de control." : "Poco: deja acelerar más libre."),
@@ -321,15 +364,16 @@ const why = {
 
 function bar(s, value, mark) {
   const p = (v) => ((v - s.min) / (s.max - s.min)) * 100;
-  return `<div class="range"><div class="fill" style="width:${p(value)}%"></div>${mark != null ? `<div class="mine" style="left:${p(mark)}%" title="Tu ajuste actual"></div>` : ""}<div class="def" style="left:${p(s.def)}%" title="Por defecto"></div></div>`;
+  const ends = s.ends ? `<div class="ends"><span>${s.ends[0]}</span><span>${s.ends[1]}</span></div>` : "";
+  return `<div class="range"><div class="fill" style="width:${p(value)}%"></div>${mark != null ? `<div class="mine" style="left:${p(mark)}%" title="Tu valor"></div>` : ""}<div class="def" style="left:${p(s.def)}%" title="Por defecto"></div></div>${ends}`;
 }
 
 function drawGuide() {
-  const rows = (list) => list.map((s) => `<tr><td><b>${s.name}</b><small>${s.where} · en el juego: ${s.ui}</small></td>
-    <td class="num">${fmt(s.min)} – ${fmt(s.max)}<small>por defecto ${fmt(s.def)}</small></td>
-    <td class="num">${fmt(s.mine)}${bar(s, s.mine)}</td>
+  const rows = (list) => list.map((s) => `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small><small>${s.where}</small></td>
+    <td class="num">${show(s, s.min)} a ${show(s, s.max)}<small>por defecto ${show(s, s.def)}</small></td>
+    <td class="num">${mine[s.id] != null ? show(s, mine[s.id]) + bar(s, mine[s.id]) : "–"}</td>
     <td><span class="up">▲</span> ${s.up}<br><span class="down">▼</span> ${s.down}<small>${s.note}${s.src === "parcial" ? " <i>Efecto conocido solo en dirección, no en cantidad.</i>" : ""}</small></td></tr>`).join("");
-  const head = "<tr><th>Ajuste</th><th>Rango</th><th>Tuyo</th><th>Qué hace al subirlo / bajarlo</th></tr>";
+  const head = "<tr><th>Ajuste</th><th>Rango</th><th>Tu valor</th><th>Qué hace al subirlo / bajarlo</th></tr>";
   $("guidecar").innerHTML = head + rows(SETTINGS.filter((s) => s.car));
   $("guideai").innerHTML = head + rows(SETTINGS.filter((s) => !s.car));
 }
@@ -339,18 +383,54 @@ function drawCalc() {
   const { d, r } = recommend(track, style, wet);
   $("ckind").textContent = `${track.name}: trazado ${KIND(d)} · ${track.laps} vueltas al 100 % · lluvia ${Math.round(track.rain * 100)} %`;
   $("cstyletext").textContent = STYLES[style].text;
-  const order = [["Garaje", ["wing", "brake", "susp"]], ["Avanzado", ["downforce", "power", "antispin", "grip"]], ["Controles", ["steer", "accel", "brakep"]]];
-  $("cout").innerHTML = order.map(([group, ids]) => `<h3>${group}</h3><div class="tblwrap"><table class="set calc"><tr><th>Ajuste</th><th>Recomendado</th><th>Tuyo</th><th>Por qué</th></tr>` +
-    ids.map((k) => { const s = byId[k]; const diff = r[k] - s.mine; const tag = Math.abs(diff) < 0.05 ? '<span class="ok">igual</span>' : diff > 0 ? '<span class="up">▲ subir</span>' : '<span class="down">▼ bajar</span>';
-      return `<tr><td><b>${s.name}</b></td><td class="num big">${fmt(r[k])}${bar(s, r[k], s.mine)}</td><td class="num">${fmt(s.mine)} ${tag}</td><td>${why[k](d, wet)}</td></tr>`; }).join("") + "</table></div>").join("") +
-    `<h3>Combustible</h3><p class="lead">Carga lo mínimo que te deje terminar: con menos peso el coche tiene más par. El gasto depende de cuánto aceleras, así que pruébalo en un entrenamiento de ${track.laps} vueltas. Tu ajuste actual es ${fmt(byId.fuel.mine)}.</p>`;
+  const order = [["Configuración del coche", ["wing", "brake", "aero"]], ["Avanzado", ["downforce", "power", "antispin", "grip"]], ["Controles", ["steer", "accel", "brakep"]]];
+  $("cout").innerHTML = order.map(([group, ids]) => `<h3>${group}</h3><div class="tblwrap"><table class="set calc"><tr><th>Ajuste</th><th>Recomendado</th><th>Tu valor</th><th>Por qué</th></tr>` +
+    ids.map((k) => {
+      const s = byId[k], diff = G(s, r[k]) - G(s, mine[k]);
+      const tag = Math.abs(diff) < 5 ? '<span class="ok">igual</span>' : diff > 0 ? '<span class="up">▲ subir</span>' : '<span class="down">▼ bajar</span>';
+      return `<tr><td><b>${s.name}</b><small class="gamename">${s.ui}</small></td><td class="num big">${show(s, r[k])}${bar(s, r[k], mine[k])}</td><td class="num">${show(s, mine[k])} ${tag}</td><td>${why[k](d, wet)}</td></tr>`;
+    }).join("") + "</table></div>").join("");
 }
 
+function drawInputs() {
+  $("mine").innerHTML = GROUPS.map(([g, ids]) => `<h3>${g}</h3><div class="controls">` + ids.map((k) => {
+    const s = byId[k];
+    return `<label for="in-${k}"><span>${s.name}<small class="gamename">${s.ui}</small></span><input id="in-${k}" data-id="${k}" type="number" inputmode="numeric" min="${G(s, s.min)}" max="${G(s, s.max)}" step="1" value="${G(s, mine[k])}"><small>${show(s, s.min)} a ${show(s, s.max)}${s.ends ? ` (${s.ends[0]} a ${s.ends[1]})` : ""}</small></label>`;
+  }).join("") + "</div>").join("");
+}
+function shareUrl() {
+  const p = new URLSearchParams({ c: TRACKS[+$("ctrack").value].name, e: $("cstyle").value, l: $("cwet").value });
+  for (const k of MINE_IDS) p.set(k, G(byId[k], mine[k]));
+  return `${location.origin}${location.pathname}#${p}`;
+}
+function refresh() {
+  history.replaceState(null, "", shareUrl());
+  try { localStorage.setItem("monoposto-ajustes-v2", JSON.stringify(mine)); } catch {}
+  drawGuide();
+  drawCalc();
+}
+
+const hash = loadMine();
 $("ctrack").innerHTML = TRACKS.map((t, i) => [t.name, i]).sort((a, b) => a[0].localeCompare(b[0], "es")).map(([n, i]) => `<option value="${i}">${n}</option>`).join("");
-$("ctrack").value = String(TRACKS.findIndex((t) => t.name === "Canadá"));
-["ctrack", "cstyle", "cwet"].forEach((id) => $(id).addEventListener("input", drawCalc));
-drawGuide();
-drawCalc();
+const wanted = TRACKS.findIndex((t) => t.name === (hash.get("c") || "Canadá"));
+$("ctrack").value = String(wanted >= 0 ? wanted : TRACKS.findIndex((t) => t.name === "Canadá"));
+if (STYLES[hash.get("e")]) $("cstyle").value = hash.get("e");
+if (["dry", "wet"].includes(hash.get("l"))) $("cwet").value = hash.get("l");
+drawInputs();
+$("mine").addEventListener("input", (e) => {
+  const k = e.target.dataset.id;
+  if (!k || e.target.value === "" || !Number.isFinite(Number(e.target.value))) return;
+  mine[k] = fromG(byId[k], e.target.value);
+  refresh();
+});
+$("reset").addEventListener("click", () => { for (const s of SETTINGS) mine[s.id] = s.def; drawInputs(); refresh(); });
+$("share").addEventListener("click", async () => {
+  const url = shareUrl();
+  try { if (navigator.share) await navigator.share({ title: "Mi configuración de Monoposto", url }); else { await navigator.clipboard.writeText(url); $("shared").textContent = "Enlace copiado."; } }
+  catch { $("shared").textContent = url; }
+});
+["ctrack", "cstyle", "cwet"].forEach((id) => $(id).addEventListener("input", refresh));
+refresh();
 </script>
 </body>
 </html>
