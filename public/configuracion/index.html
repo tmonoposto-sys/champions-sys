@@ -251,11 +251,11 @@ const SETTINGS = [
     note: "En 0 no recorta nada. El antipatinaje compensa en parte el recorte. Solo cuenta con el modo arcade desactivado y la ayuda de conducción por debajo de High. En la era 2026 se mueve de 5 en 5." },
   // Avanzado
   { id: "grip", where: "Avanzado", name: "Agarre de neumáticos", ui: "Tyre Grip Level", min: 0, max: 1, def: 0.6, car: true, src: "juego",
-    up: "El coche sigue mejor la dirección: desliza menos y es más estable.", down: "Más deslizamiento; el coche rota más y cuesta más controlarlo.",
-    note: "Funciona como una ayuda que corrige el derrape. En multijugador el juego lo fija en 50." },
-  { id: "antispin", where: "Avanzado", name: "Antipatinaje", ui: "Anti-Spin Level", min: 0, max: 1, def: 0.1, car: true, src: "parcial",
-    up: "Menos patinaje al acelerar, sobre todo en curvas lentas y con lluvia.", down: "Más patinaje si aceleras a fondo saliendo de curva.",
-    note: "Es un control de tracción. No se midió si resta aceleración. En multijugador queda fijo." },
+    up: "El juego endereza más la trayectoria hacia donde apunta el coche: desliza menos y va por donde lo pones.", down: "Física más pura: el coche derrapa y tú corriges.",
+    note: "Es una ayuda de dirección. Con neumáticos fríos ayuda menos. No encontré desventaja en subirlo. En multijugador el juego lo fija en 50." },
+  { id: "antispin", where: "Avanzado", name: "Antipatinaje", ui: "Anti-Spin Level", min: 0, max: 1, def: 0.1, car: true, src: "juego",
+    up: "Si giras de más, el coche pierde menos agarre; tras un choque los neumáticos resbalan menos tiempo. En 100 no pasa ninguna de las dos.", down: "Al pasarte de giro el coche se va con más facilidad (el doble por debajo de 60 km/h) y tras un choque resbala más tiempo.",
+    note: "No es control de tracción: no encontré que reste potencia. Solo afecta a tu coche. En multijugador queda fijo." },
   { id: "downforce", where: "Avanzado", name: "Carga aerodinámica", ui: "Downforce Level", min: 0.5, max: 2, def: 1, car: true, src: "juego",
     up: "Más empuje hacia el suelo: más agarre en curvas rápidas.", down: "Menos agarre a alta velocidad.",
     note: "El empuje crece con la velocidad. En el código no encontré que reste velocidad punta. En multijugador queda fijo." },
@@ -343,14 +343,14 @@ const DEMAND = {
 const KIND = (d) => (d <= 0.3 ? "rápido, de rectas largas" : d >= 0.7 ? "lento y trabado" : "mixto");
 
 const STYLES = {
-  conservador: { aero: 0.55, legacy: 1, help: 2, wing: 0.1, brake: 0.42, antispin: 0.55, grip: 0.7, steer: 0.8, accel: 0.4, brakep: 0.5,
+  conservador: { aero: 0.55, legacy: 1, help: 2, wing: 0.1, brake: 0.42, antispin: 1, grip: 1, steer: 0.8, accel: 0.4, brakep: 0.5,
     text: "Prioriza terminar sin errores: más apoyo, frenada estable y mando suave." },
-  equilibrado: { aero: 0.5, legacy: 0, help: 1, wing: 0, brake: 0.46, antispin: 0.35, grip: 0.6, steer: 1.1, accel: 0.55, brakep: 0.6,
+  equilibrado: { aero: 0.5, legacy: 0, help: 1, wing: 0, brake: 0.46, antispin: 0.8, grip: 0.85, steer: 1.1, accel: 0.55, brakep: 0.6,
     text: "Punto de partida para la mayoría de pilotos." },
-  agresivo: { aero: 0.45, legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75,
+  agresivo: { aero: 0.45, legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.6, grip: 0.7, steer: 1.5, accel: 0.7, brakep: 0.75,
     text: "Busca velocidad punta y frenadas al límite para adelantar. Pide más precisión." },
-  goat: { aero: 0.4, legacy: 1, help: 2, wing: -0.2, brake: 0.55, antispin: 0.4, grip: 0.8, steer: 1.7, accel: 0.9, brakep: 0.85,
-    text: "Para sacar todo lo posible del coche: usa las ayudas que te deje el torneo (modo arcade, ayuda Medium, mucho agarre y antipatinaje) y lleva al límite lo que no esté fijo: mínimo alerón, freno algo atrás para rotar y mando muy rápido." },
+  goat: { aero: 0.4, legacy: 1, help: 2, wing: -0.2, brake: 0.55, antispin: 1, grip: 1, steer: 1.7, accel: 0.9, brakep: 0.85,
+    text: "Para sacar todo lo posible del coche: usa las ayudas que te deje el torneo (modo arcade, ayuda Medium, agarre y antipatinaje al máximo) y lleva al límite lo que no esté fijo: mínimo alerón, freno algo atrás para rotar y mando muy rápido." },
 };
 
 function recommend(track, style, wet) {
@@ -414,8 +414,8 @@ const why = {
   help: (d, wet, r) => (wet ? "Con lluvia, un punto más de ayuda." : "Según tu estilo.") + (r.legacy ? "" : " Sin modo arcade la ayuda no corrige la dirección."),
   downforce: () => "Máximo: no encontré desventaja en el código. Si el torneo lo fija, usa el valor del torneo.",
   power: () => "Máximo: es tu potencia y no tiene contra.",
-  antispin: (d, wet) => (wet ? "Con lluvia, más control de tracción." : d >= 0.7 ? "Salidas de curva lentas: un poco más de control." : "Poco: deja acelerar más libre."),
-  grip: (d, wet) => (wet ? "Con lluvia, más ayuda contra el derrape." : "Según tu estilo."),
+  antispin: (d, wet) => "Más antipatinaje no resta potencia: solo evita que el coche se vaya al pasarte de giro y que resbale tras un choque." + (wet ? " Con lluvia, al máximo." : ""),
+  grip: (d, wet) => "Más agarre endereza el coche hacia donde apuntas y no resta velocidad." + (wet ? " Con lluvia, más todavía." : " Bájalo solo si prefieres el coche más suelto."),
   steer: (d) => (d >= 0.7 ? "Curvas cerradas: algo más de giro." : d <= 0.3 ? "Curvas rápidas: un poco menos para no corregir de más." : "Según tu estilo."),
   accel: (d, wet) => (wet ? "Con lluvia, más suave para no patinar." : "Según tu estilo."),
   brakep: (d, wet) => (wet ? "Con lluvia, más progresivo para no bloquear." : "Según tu estilo."),
