@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Configuración del coche en Monoposto</title>
+<meta name="description" content="Guía no oficial de los ajustes de Monoposto y calculadora de configuración por circuito y estilo de manejo.">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700;1,900&display=swap" rel="stylesheet">
+<style>
+/* Diseño: pizarra de muro de boxes. Un solo tema oscuro; franja roja inclinada y compuestos con sus colores. */
+:root{
+  color-scheme:dark;
+  --bg:#101013; --panel:#18181d; --panel2:#212128; --line:#30303a;
+  --text:#f4f4f6; --muted:#a3a3b0; --red:#ff1e1e; --redfill:#cc0000;
+  --soft:#e10600; --medium:#ffc400; --hard:#e6e6ea; --inter:#2fbf5f; --wet:#2a7fff;
+  --font:"Titillium Web","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--text);font:400 16px/1.5 var(--font)}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+header{border-bottom:3px solid var(--red);background:
+  repeating-linear-gradient(115deg,transparent 0 22px,rgba(255,255,255,.025) 22px 24px),linear-gradient(180deg,#1c1c22,var(--bg))}
+header .wrap{padding-top:34px;padding-bottom:26px}
+h1{font-size:clamp(32px,6.4vw,58px);line-height:1.02;margin:0 0 8px;font-weight:900;font-style:italic;text-transform:uppercase;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:62ch}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+nav a{color:var(--text);text-decoration:none;font-weight:600;font-size:14px;border:1px solid var(--line);padding:5px 12px;border-radius:3px;background:var(--panel)}
+nav a:hover{border-color:var(--red)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:24px}
+.key{background:var(--panel);border-left:5px solid var(--red);padding:14px 16px}
+.key b{display:block;font-size:40px;line-height:1;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums}
+.key span{color:var(--muted);font-size:14px}
+section{padding-top:46px}
+h2{font-size:clamp(22px,4vw,30px);font-weight:900;font-style:italic;text-transform:uppercase;margin:0 0 4px;display:flex;align-items:center;gap:12px}
+h2::before{content:"";width:10px;height:1.05em;background:var(--red);transform:skewX(-18deg);flex:none}
+h3{font-size:17px;margin:26px 0 10px;font-weight:700}
+.lead{color:var(--muted);margin:0 0 18px;max-width:66ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.tyrecard{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:4px;padding:16px}
+.tyrecard .top{display:flex;gap:14px;align-items:center}
+.tyrecard svg{width:92px;height:92px;flex:none}
+.tyrecard h3{margin:0;font-size:24px;font-style:italic;font-weight:900;text-transform:uppercase}
+.tyrecard small{color:var(--muted)}
+.meter{height:10px;background:var(--panel2);border-radius:2px;overflow:hidden;margin:4px 0 12px}
+.meter i{display:block;height:100%;background:var(--c)}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-top:10px}
+.row strong{font-variant-numeric:tabular-nums}
+.sets{display:flex;gap:6px}
+.sets i{width:16px;height:16px;border-radius:50%;border:4px solid var(--c);background:#0b0b0d}
+.temps{display:grid;grid-template-columns:86px 1fr;gap:9px 12px;align-items:center;font-size:14px}
+.track{position:relative;height:18px;background:var(--panel2);border-radius:2px}
+.track .r{position:absolute;top:0;bottom:0;border-radius:2px;background:var(--c);color:#111;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+.track .m{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text)}
+.axis{position:relative;height:18px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.axis span:first-child{transform:none}
+.axis span:last-child{transform:translateX(-100%)}
+.note{font-size:13px;color:var(--muted);margin:12px 0 0}
+#life{width:100%;display:block;touch-action:pan-y}
+#life text{font:600 12px var(--font);fill:var(--muted)}
+#tip{position:absolute;pointer-events:none;background:#050506;border:1px solid var(--line);border-radius:4px;padding:8px 10px;font-size:13px;display:none;min-width:130px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;margin-bottom:8px}
+.legend i,.dot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--c);margin-right:6px}
+/* diagrama de decisión */
+.flow{display:flex;flex-direction:column;align-items:stretch;max-width:640px;margin:0 auto}
+.step{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:12px 16px;text-align:center;font-weight:600}
+.step.q{border:2px solid var(--medium)}
+.step.go{background:var(--redfill);border-color:var(--red);color:#fff;font-size:20px;font-weight:900;font-style:italic;text-transform:uppercase}
+.arrow{align-self:center;display:flex;flex-direction:column;align-items:center;color:var(--muted);font-size:13px;font-weight:700;padding:2px 0}
+.arrow::before{content:"";width:2px;height:16px;background:var(--muted)}
+.arrow::after{content:"";border:6px solid transparent;border-top-color:var(--muted);margin-bottom:-4px}
+.branch{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.branch .side{font-size:13px;color:var(--muted);border-left:3px solid var(--line);padding:4px 0 4px 10px;width:190px}
+.thresholds{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:22px}
+.th{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:12px}
+.th b{display:block;font-size:26px;font-weight:900;font-style:italic;line-height:1.1;font-variant-numeric:tabular-nums}
+.th span{font-size:13px;color:var(--muted)}
+.stack{display:flex;gap:2px;height:30px;margin:4px 0 12px}
+.stack div,.stint{background:var(--c);color:#111;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;min-width:0}
+.soft{--c:var(--soft)}.medium{--c:var(--medium)}.hard{--c:var(--hard)}.inter{--c:var(--inter)}.wet{--c:var(--wet)}
+.stack .soft,.stint.soft,.track .soft{color:#fff}
+.draw{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;align-items:center;font-size:14px}
+.draw .stack{margin:0;height:24px}
+.phase{display:flex;gap:2px}
+.phase div{padding:12px 10px;background:var(--panel2);border-bottom:6px solid var(--c);font-size:14px;min-width:0}
+.phase b{display:block;font-style:italic;text-transform:uppercase}
+@media (max-width:560px){.phase{flex-direction:column}.phase div{width:auto!important}.branch{grid-template-columns:1fr}.branch .side{width:auto}.draw{grid-template-columns:1fr}}
+/* circuitos */
+.tracks{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.tracks button{font:700 14px var(--font);background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:7px 12px;cursor:pointer}
+.tracks button[aria-pressed="true"]{background:var(--redfill);border-color:var(--red);color:#fff}
+.trackhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:14px;margin-bottom:6px}
+.trackhead b{font-size:28px;font-weight:900;font-style:italic;text-transform:uppercase}
+.trackhead span{color:var(--muted);font-variant-numeric:tabular-nums}
+.inputs{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.inputs label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.inputs input{width:110px;font:700 16px var(--font);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:6px 8px}
+.plan{margin-bottom:14px}
+.plan .meta{display:flex;justify-content:space-between;gap:10px;font-size:14px;margin-bottom:4px}
+.plan .meta span{color:var(--muted)}
+.bar{display:flex;gap:2px;height:32px}
+.tag{display:inline-block;font-size:11px;font-weight:700;background:var(--redfill);color:#fff;padding:1px 7px;margin-left:8px;border-radius:2px;text-transform:uppercase}
+.win{display:grid;grid-template-columns:92px 1fr;gap:4px 12px;align-items:center;font-size:13px;margin-bottom:6px}
+.win .track{height:22px;background:linear-gradient(var(--line),var(--line)) center/100% 2px no-repeat}
+.win .w{position:absolute;top:2px;bottom:2px;background:rgba(255,30,30,.35);border:1px solid var(--red);border-radius:3px}
+.win .p{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;background:#fff;border-radius:2px}
+.win .lbl{position:absolute;top:2px;font-size:12px;font-weight:700;margin-left:6px;font-variant-numeric:tabular-nums}
+.tblwrap{overflow-x:auto}
+table.set{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.set th{text-align:left;color:var(--muted);font-weight:700;font-size:12px;border-bottom:2px solid var(--red);padding:6px 10px}
+.set td{border-bottom:1px solid var(--line);padding:8px 10px}
+.set tr.base td{background:var(--panel2);font-weight:700}
+.set .meter{margin:4px 0 0;min-width:70px}
+.result{font-size:14px;margin:0 0 6px;font-variant-numeric:tabular-nums}
+.inputs select{font:700 16px var(--font);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:6px 8px}
+.tips{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.tips div{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px}
+.tips b{display:block;font-style:italic;text-transform:uppercase;margin-bottom:4px}
+ul.facts{padding-left:20px;margin:0}
+ul.facts li{margin-bottom:8px;max-width:75ch}
+footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;color:var(--muted);font-size:13px}
+
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.controls label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.controls input,.controls select{width:100%;font:700 16px var(--font);background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:7px 8px}
+.controls select:disabled{opacity:.45}
+.group{margin:0 0 4px;font-weight:700}
+.outs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.out{border-left:5px solid var(--c);background:var(--panel2);border-radius:3px;padding:8px 12px}
+.out span{display:block;font-size:13px;color:var(--muted)}
+.out b{display:block;font-size:24px;font-weight:900;font-style:italic;font-variant-numeric:tabular-nums;line-height:1.2}
+.out small{font-size:12px;color:var(--muted)}
+#best .set td,#best .set th,#tyres td,#tyres th{white-space:nowrap}
+@media (max-width:560px){#best .set,#tyres{font-size:13px}#best .set td,#best .set th,#tyres td,#tyres th{padding:6px 5px}.panel{padding:12px}}
+.alert{border:1px solid var(--medium);border-radius:3px;padding:8px 12px;font-size:14px;margin:8px 0}
+.aigroup{margin-bottom:16px}
+.stint.inter,.stint.wet,.track .inter,.track .wet{color:#08120a}
+.stint.wet,.track .wet{color:#fff;background:#1f62d0}
+
+.calc td{vertical-align:middle}
+.set small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.set td.num{white-space:nowrap;font-variant-numeric:tabular-nums}
+.set td.big{font-size:18px;font-weight:900;font-style:italic}
+.range{position:relative;height:8px;background:var(--panel2);border-radius:2px;margin-top:6px;min-width:90px}
+.range .fill{position:absolute;left:0;top:0;bottom:0;background:var(--red);border-radius:2px}
+.range .def{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--muted)}
+.range .mine{position:absolute;top:-5px;width:10px;height:18px;margin-left:-5px;border:2px solid var(--medium);border-radius:2px}
+.up{color:#4cd07d;font-weight:700}.down{color:#ff6b6b;font-weight:700}.ok{color:var(--muted)}
+.keyline{display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--muted);margin:8px 0 0}
+.keyline i{display:inline-block;vertical-align:middle;margin-right:6px}
+@media (max-width:620px){
+#guidecar,#guideai,.calc,#guidecar tbody,#guideai tbody,.calc tbody{display:block}
+#guidecar tr:first-child,#guideai tr:first-child,.calc tr:first-child{display:none}
+#guidecar tr,#guideai tr,.calc tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--line)}
+#guidecar td,#guideai td,.calc td{display:block;border:0;padding:0}
+#guidecar td:first-child,#guideai td:first-child,.calc td:first-child,#guidecar td:last-child,#guideai td:last-child,.calc td:last-child{grid-column:1/-1}
+.set td.big{font-size:18px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Configuración<br>del coche</h1>
+  <p>Qué hace cada ajuste de Monoposto, en qué rango se mueve y una calculadora con recomendaciones por circuito y estilo de manejo. Basada en el juego, versión 7.18.</p>
+  <nav aria-label="Secciones">
+    <a href="#calculadora">Calculadora</a><a href="#guia">Qué hace cada ajuste</a><a href="#ia">Ajustes de la IA</a><a href="#fiable">Qué tan fiable es</a><a href="../estrategia/">Estrategia de neumáticos</a>
+  </nav>
+</div></header>
+<main class="wrap">
+
+<section id="calculadora">
+  <h2>Calcula tu configuración</h2>
+  <div class="panel">
+    <div class="controls">
+      <label for="ctrack">Circuito<select id="ctrack"></select></label>
+      <label for="cstyle">Estilo de manejo<select id="cstyle"><option value="conservador">Conservador</option><option value="equilibrado" selected>Equilibrado</option><option value="agresivo">Agresivo</option></select></label>
+      <label for="cwet">Clima<select id="cwet"><option value="dry">Seco</option><option value="wet">Lluvia</option></select></label>
+    </div>
+    <p class="note" id="ckind"></p>
+    <p class="note" id="cstyletext"></p>
+    <div class="keyline"><span><i style="width:18px;height:8px;background:var(--red)"></i>Recomendado</span><span><i style="width:10px;height:14px;border:2px solid var(--medium)"></i>Tu ajuste actual</span><span><i style="width:2px;height:14px;background:var(--muted)"></i>Por defecto del juego</span></div>
+    <div id="cout" aria-live="polite"></div>
+  </div>
+  <p class="note">"Tu ajuste" es el de tu partida del 14 de diciembre. Las recomendaciones son una sugerencia según el trazado real de cada circuito y el efecto que tiene cada ajuste en el código; pruébalas en entrenamiento.</p>
+</section>
+
+<section id="guia">
+  <h2>Qué hace cada ajuste</h2>
+  <p class="lead">Rangos leídos de los deslizadores del juego. En multijugador el juego fija el agarre en 0,5 e ignora antipatinaje, carga aerodinámica, suspensión y daños.</p>
+  <div class="panel tblwrap"><table class="set" id="guidecar"></table></div>
+</section>
+
+<section id="ia">
+  <h2>Ajustes de la IA</h2>
+  <p class="lead">Estos no cambian tu coche, solo a los rivales.</p>
+  <div class="panel tblwrap"><table class="set" id="guideai"></table></div>
+</section>
+
+<section id="fiable">
+  <h2>Qué tan fiable es</h2>
+  <ul class="facts">
+    <li>Los rangos salen de los archivos del juego y la dirección de cada efecto, de su código (versión 7.18). No es información oficial.</li>
+    <li>De alerón, consumo y potencia se conoce la fórmula. Del resto se sabe qué toca, pero no cuántas décimas por vuelta.</li>
+    <li>Las recomendaciones por circuito y estilo son sugerencias, no datos del juego.</li>
+  </ul>
+</section>
+<footer>Herramienta independiente hecha por aficionados. Sin relación con los creadores de Monoposto ni con Fórmula 1.</footer>
+</main>
+<script>
+const TRACKS=[{"name":"Baréin","laps":57,"rain":0.0},{"name":"Arabia Saudita","laps":50,"rain":0.0},{"name":"Australia","laps":58,"rain":0.2},{"name":"China","laps":56,"rain":0.4},{"name":"Azerbaiyán","laps":51,"rain":0.2},{"name":"Miami","laps":57,"rain":0.4},{"name":"Imola","laps":63,"rain":0.2},{"name":"Mónaco","laps":78,"rain":0.3},{"name":"Barcelona","laps":66,"rain":0.3},{"name":"Canadá","laps":70,"rain":0.2},{"name":"Austria","laps":71,"rain":0.3},{"name":"Gran Bretaña","laps":52,"rain":0.4},{"name":"Hungría","laps":70,"rain":0.3},{"name":"Bélgica","laps":44,"rain":0.5},{"name":"Países Bajos","laps":72,"rain":0.2},{"name":"Italia","laps":53,"rain":0.3},{"name":"Singapur","laps":62,"rain":0.1},{"name":"Japón","laps":53,"rain":0.3},{"name":"Catar","laps":57,"rain":0.0},{"name":"Austin","laps":56,"rain":0.1},{"name":"México","laps":71,"rain":0.2},{"name":"Brasil","laps":71,"rain":0.2},{"name":"Las Vegas","laps":50,"rain":0.1},{"name":"Abu Dabi","laps":58,"rain":0.0},{"name":"Portimão","laps":63,"rain":0.3},{"name":"Hockenheim","laps":67,"rain":0.3},{"name":"Malasia","laps":56,"rain":0.1},{"name":"Estambul","laps":60,"rain":0.3},{"name":"Mugello","laps":58,"rain":0.2},{"name":"Sochi","laps":54,"rain":0.3},{"name":"Madrid","laps":52,"rain":0.3},{"name":"Magny-Cours","laps":59,"rain":0.3},{"name":"Jerez","laps":68,"rain":0.3},{"name":"Kyalami","laps":73,"rain":0.3},{"name":"Estados Unidos","laps":63,"rain":0.2},{"name":"España","laps":58,"rain":0.1}];
+/* Guía y calculadora de configuración. Datos de rangos leídos de la APK 7.18. */
+const $ = (id) => document.getElementById(id);
+const fmt = (v, d = 2) => Number(v).toLocaleString("es", { minimumFractionDigits: 0, maximumFractionDigits: d });
+
+/* src: "juego" = efecto leído en el código; "parcial" = se sabe qué toca, no cuánto. */
+const SETTINGS = [
+  // menú Avanzado (global)
+  { id: "grip", where: "Avanzado", name: "Agarre de neumáticos", ui: "Steer assist", min: 0, max: 1, def: 0.6, mine: 0.55, car: true, src: "juego",
+    up: "El coche sigue mejor la dirección: desliza menos y es más estable.", down: "Más deslizamiento; el coche rota más y cuesta más controlarlo.",
+    note: "Funciona como una ayuda que corrige el derrape. En multijugador el juego lo fija en 0,5." },
+  { id: "antispin", where: "Avanzado", name: "Antipatinaje", ui: "Antispin", min: 0, max: 1, def: 0.1, mine: 0.45, car: true, src: "parcial",
+    up: "Menos patinaje al acelerar, sobre todo en curvas lentas y con lluvia.", down: "Más patinaje si aceleras a fondo saliendo de curva.",
+    note: "Es un control de tracción. No se midió si resta aceleración. En multijugador queda fijo." },
+  { id: "downforce", where: "Avanzado", name: "Carga aerodinámica", ui: "DownForce Factor level", min: 0.5, max: 2, def: 1, mine: 2, car: true, src: "juego",
+    up: "Más empuje hacia el suelo: más agarre en curvas rápidas.", down: "Menos agarre a alta velocidad.",
+    note: "El empuje crece con la velocidad. En el código no encontré que reste velocidad punta. En multijugador queda fijo." },
+  { id: "power", where: "Avanzado", name: "Potencia del motor", ui: "Engine Power", min: 0.7, max: 1, def: 1, mine: 1, car: true, src: "juego",
+    up: "Más par y más velocidad punta; también aumenta lo que dan el ERS y el DRS.", down: "Coche más lento en todo.",
+    note: "Solo tu coche. No encontré desventaja en usar el máximo." },
+  { id: "damage", where: "Avanzado", name: "Daños", ui: "Damage level", min: 0, max: 3, def: 0.2, mine: 0, car: true, src: "parcial",
+    up: "Los choques dañan más el coche (y te pueden mandar a boxes).", down: "En 0 los golpes no dañan.",
+    note: "Se aplica a todos los coches de la carrera, también a la IA." },
+  { id: "steer", where: "Controles", name: "Sensibilidad de dirección", ui: "Steer sensitivity", min: 0, max: 2, def: 0.5, mine: 1.62, car: true, src: "parcial",
+    up: "Gira más con el mismo movimiento: más rápido, más nervioso.", down: "Respuesta más suave y precisa.", note: "Cambia tu mando, no la física del coche." },
+  { id: "accel", where: "Controles", name: "Sensibilidad del acelerador", ui: "Accelerator pressure", min: 0.1, max: 1, def: 0.5, mine: 0.6, car: true, src: "parcial",
+    up: "Llegas antes a fondo: más agresivo, más patinaje.", down: "Más control al dosificar.", note: "Cambia tu mando, no la física del coche." },
+  { id: "brakep", where: "Controles", name: "Sensibilidad del freno", ui: "Brake pressure", min: 0.1, max: 1, def: 0.5, mine: 0.68, car: true, src: "parcial",
+    up: "Frenada más fuerte con menos recorrido: riesgo de bloquear.", down: "Frenada más progresiva.", note: "Cambia tu mando, no la física del coche." },
+  { id: "perfdiff", where: "Avanzado", name: "Diferencia de rendimiento", ui: "BrakeEfficiency", min: 0.5, max: 1.5, def: 1, mine: 1.1, car: true, src: "parcial",
+    up: "Más diferencia de ritmo entre blando, medio y duro.", down: "Los compuestos rinden más parecido.", note: "No cambia el desgaste. No se midió cuántos segundos." },
+  { id: "cons", where: "Avanzado", name: "Consumo de neumáticos", ui: "TyreConsumption", min: 0.1, max: 1.5, def: 1, mine: 0.1, car: true, src: "juego",
+    up: "Las gomas se gastan más rápido: más paradas.", down: "Al mínimo (0,1) casi no se gastan y nadie para.", note: "Multiplica el desgaste de todos. Ver la calculadora de estrategia." },
+  { id: "consdiff", where: "Avanzado", name: "Diferencia de consumo", ui: "TyreConsumptionDifference", min: 0.5, max: 1.5, def: 1, mine: 1, car: true, src: "juego",
+    up: "El duro y el medio duran mucho más que el blando.", down: "Los tres se gastan parecido.", note: "El blando no cambia." },
+  // garaje (por carrera)
+  { id: "wing", where: "Garaje", name: "Alerón", ui: "Wing Setup", min: 0, max: 1, def: 0.5, mine: 0, car: true, src: "juego",
+    up: "Más apoyo en curva y menos velocidad punta (hasta 8 menos que en 0,5).", down: "Más velocidad punta (hasta 8 más) y menos apoyo en curva.",
+    note: "La velocidad máxima cambia 16 unidades de 0 a 1." },
+  { id: "brake", where: "Garaje", name: "Balance de frenos", ui: "BrakeBalance", min: 0, max: 1, def: 0.5, mine: 0.4, car: true, src: "juego",
+    up: "Más freno detrás: el coche gira más al frenar, pero puede cruzarse.", down: "Más freno delante: más estable, pero tiende a irse de frente.",
+    note: "0,5 reparte por igual." },
+  { id: "susp", where: "Garaje", name: "Suspensión", ui: "LoadBalance", min: 0, max: 1, def: 0.5, mine: 0, car: true, src: "parcial",
+    up: "Más recorrido de suspensión (unos 5 cm en 1).", down: "Menos recorrido (unos 3 cm en 0): más firme y bajo.",
+    note: "Cambia el recorrido de las 4 ruedas. No se midió el efecto en el tiempo por vuelta." },
+  { id: "fuel", where: "Garaje", name: "Combustible", ui: "RefuelLevel", min: 0, max: 1, def: 0.5, mine: 0.2, car: true, src: "juego",
+    up: "Más autonomía, pero el coche pesa más y tiene menos par.", down: "Más par y más rápido, pero te puedes quedar sin combustible.",
+    note: "El par sube a medida que se vacía el depósito. Gastas más cuanto más aceleras." },
+  // no tocan tu coche
+  { id: "aggr", where: "Avanzado", name: "Agresividad de la IA", ui: "Aggressiveness (en el archivo, maxSpeed)", min: 0.5, max: 1.5, def: 1, mine: 0.65, car: false, src: "juego",
+    up: "Los rivales atacan más y marcan mejores tiempos en clasificación.", down: "IA más tranquila.", note: "No afecta a tu coche." },
+  { id: "aipower", where: "Avanzado", name: "Potencia de la IA", ui: "AI Engine Power", min: 0.7, max: 1, def: 1, mine: 1, car: false, src: "juego",
+    up: "Rivales más rápidos.", down: "Rivales más lentos.", note: "No afecta a tu coche." },
+];
+
+/* Carga aerodinámica que pide cada trazado (0 rápido, 1 lento). Sugerencia según el circuito real. */
+const DEMAND = {
+  "Italia": 0.1, "Las Vegas": 0.2, "Azerbaiyán": 0.2, "Arabia Saudita": 0.25, "Bélgica": 0.25, "Canadá": 0.35, "Hockenheim": 0.35,
+  "Austria": 0.4, "Miami": 0.4, "Sochi": 0.4, "Baréin": 0.45, "Abu Dabi": 0.45, "Australia": 0.45, "Brasil": 0.45,
+  "China": 0.5, "Austin": 0.5, "Estados Unidos": 0.5, "Malasia": 0.5, "Estambul": 0.5,
+  "Gran Bretaña": 0.55, "Imola": 0.55, "Portimão": 0.55, "Mugello": 0.55, "España": 0.55, "Magny-Cours": 0.55,
+  "Catar": 0.6, "Japón": 0.6, "México": 0.6, "Barcelona": 0.65, "Países Bajos": 0.65, "Jerez": 0.65, "Kyalami": 0.65,
+  "Madrid": 0.7, "Hungría": 0.8, "Singapur": 0.85, "Mónaco": 0.9,
+};
+const KIND = (d) => (d <= 0.3 ? "rápido, de rectas largas" : d >= 0.7 ? "lento y trabado" : "mixto");
+
+const STYLES = {
+  conservador: { name: "Conservador", wing: 0.1, brake: 0.42, susp: 0.5, antispin: 0.55, grip: 0.7, steer: 0.8, accel: 0.4, brakep: 0.5, fuel: 0.05,
+    text: "Prioriza terminar sin errores: más apoyo, frenada estable y mando suave." },
+  equilibrado: { name: "Equilibrado", wing: 0, brake: 0.46, susp: 0.5, antispin: 0.35, grip: 0.6, steer: 1.1, accel: 0.55, brakep: 0.6, fuel: 0,
+    text: "Punto de partida para la mayoría de pilotos." },
+  agresivo: { name: "Agresivo", wing: -0.1, brake: 0.5, susp: 0.4, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75, fuel: -0.05,
+    text: "Busca velocidad punta y frenadas al límite para adelantar. Pide más precisión." },
+};
+const clamp = (v, s) => Math.min(s.max, Math.max(s.min, v));
+const byId = Object.fromEntries(SETTINGS.map((s) => [s.id, s]));
+
+function recommend(track, style, wet) {
+  const d = DEMAND[track.name] ?? 0.5, st = STYLES[style];
+  const r = {
+    wing: 0.15 + d * 0.7 + st.wing + (wet ? 0.15 : 0),
+    brake: st.brake - (wet ? 0.04 : 0),
+    susp: st.susp + (d >= 0.7 ? 0.1 : 0) + (wet ? 0.1 : 0),
+    fuel: null,
+    downforce: 2, power: 1,
+    antispin: st.antispin + (wet ? 0.3 : 0) + (d >= 0.7 ? 0.05 : 0),
+    grip: st.grip + (wet ? 0.1 : 0),
+    steer: st.steer + (d >= 0.7 ? 0.1 : d <= 0.3 ? -0.1 : 0),
+    accel: st.accel - (wet ? 0.1 : 0),
+    brakep: st.brakep - (wet ? 0.1 : 0),
+  };
+  for (const k in r) if (r[k] !== null) r[k] = Math.round(clamp(r[k], byId[k]) * 100) / 100;
+  return { d, r };
+}
+
+const why = {
+  wing: (d, wet) => (d <= 0.3 ? "Pista de rectas largas: poco alerón para ganar punta." : d >= 0.7 ? "Muchas curvas lentas: el apoyo vale más que la punta." : "Trazado mixto: alerón intermedio.") + (wet ? " Con lluvia, algo más de apoyo." : ""),
+  brake: (d, wet) => (wet ? "Con lluvia, freno más adelante para no cruzar el coche." : "Ligeramente adelante para frenar estable."),
+  susp: (d, wet) => (wet || d >= 0.7 ? "Algo más de recorrido para pianos y baches." : "Punto medio."),
+  downforce: () => "Máximo: no encontré desventaja en el código. Si el torneo lo fija, usa el valor del torneo.",
+  power: () => "Máximo: es tu potencia y no tiene contra.",
+  antispin: (d, wet) => (wet ? "Con lluvia, más control de tracción." : d >= 0.7 ? "Salidas de curva lentas: un poco más de control." : "Poco: deja acelerar más libre."),
+  grip: (d, wet) => (wet ? "Con lluvia, más ayuda contra el derrape." : "Según tu estilo."),
+  steer: (d) => (d >= 0.7 ? "Curvas cerradas: algo más de giro." : d <= 0.3 ? "Curvas rápidas: un poco menos para no corregir de más." : "Según tu estilo."),
+  accel: (d, wet) => (wet ? "Con lluvia, más suave para no patinar." : "Según tu estilo."),
+  brakep: (d, wet) => (wet ? "Con lluvia, más progresivo para no bloquear." : "Según tu estilo."),
+};
+
+function bar(s, value, mark) {
+  const p = (v) => ((v - s.min) / (s.max - s.min)) * 100;
+  return `<div class="range"><div class="fill" style="width:${p(value)}%"></div>${mark != null ? `<div class="mine" style="left:${p(mark)}%" title="Tu ajuste actual"></div>` : ""}<div class="def" style="left:${p(s.def)}%" title="Por defecto"></div></div>`;
+}
+
+function drawGuide() {
+  const rows = (list) => list.map((s) => `<tr><td><b>${s.name}</b><small>${s.where} · en el juego: ${s.ui}</small></td>
+    <td class="num">${fmt(s.min)} – ${fmt(s.max)}<small>por defecto ${fmt(s.def)}</small></td>
+    <td class="num">${fmt(s.mine)}${bar(s, s.mine)}</td>
+    <td><span class="up">▲</span> ${s.up}<br><span class="down">▼</span> ${s.down}<small>${s.note}${s.src === "parcial" ? " <i>Efecto conocido solo en dirección, no en cantidad.</i>" : ""}</small></td></tr>`).join("");
+  const head = "<tr><th>Ajuste</th><th>Rango</th><th>Tuyo</th><th>Qué hace al subirlo / bajarlo</th></tr>";
+  $("guidecar").innerHTML = head + rows(SETTINGS.filter((s) => s.car));
+  $("guideai").innerHTML = head + rows(SETTINGS.filter((s) => !s.car));
+}
+
+function drawCalc() {
+  const track = TRACKS[+$("ctrack").value], style = $("cstyle").value, wet = $("cwet").value === "wet";
+  const { d, r } = recommend(track, style, wet);
+  $("ckind").textContent = `${track.name}: trazado ${KIND(d)} · ${track.laps} vueltas al 100 % · lluvia ${Math.round(track.rain * 100)} %`;
+  $("cstyletext").textContent = STYLES[style].text;
+  const order = [["Garaje", ["wing", "brake", "susp"]], ["Avanzado", ["downforce", "power", "antispin", "grip"]], ["Controles", ["steer", "accel", "brakep"]]];
+  $("cout").innerHTML = order.map(([group, ids]) => `<h3>${group}</h3><div class="tblwrap"><table class="set calc"><tr><th>Ajuste</th><th>Recomendado</th><th>Tuyo</th><th>Por qué</th></tr>` +
+    ids.map((k) => { const s = byId[k]; const diff = r[k] - s.mine; const tag = Math.abs(diff) < 0.05 ? '<span class="ok">igual</span>' : diff > 0 ? '<span class="up">▲ subir</span>' : '<span class="down">▼ bajar</span>';
+      return `<tr><td><b>${s.name}</b></td><td class="num big">${fmt(r[k])}${bar(s, r[k], s.mine)}</td><td class="num">${fmt(s.mine)} ${tag}</td><td>${why[k](d, wet)}</td></tr>`; }).join("") + "</table></div>").join("") +
+    `<h3>Combustible</h3><p class="lead">Carga lo mínimo que te deje terminar: con menos peso el coche tiene más par. El gasto depende de cuánto aceleras, así que pruébalo en un entrenamiento de ${track.laps} vueltas. Tu ajuste actual es ${fmt(byId.fuel.mine)}.</p>`;
+}
+
+$("ctrack").innerHTML = TRACKS.map((t, i) => [t.name, i]).sort((a, b) => a[0].localeCompare(b[0], "es")).map(([n, i]) => `<option value="${i}">${n}</option>`).join("");
+$("ctrack").value = String(TRACKS.findIndex((t) => t.name === "Canadá"));
+["ctrack", "cstyle", "cwet"].forEach((id) => $(id).addEventListener("input", drawCalc));
+drawGuide();
+drawCalc();
+</script>
+</body>
+</html>

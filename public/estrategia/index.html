@@ -147,7 +147,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
   <h1>Estrategia<br>para Monoposto</h1>
   <p>Calculadora no oficial de neumáticos y paradas. Elige circuito, duración, clima y ajustes de Avanzado. Basada en el juego, versión 7.18.</p>
   <nav aria-label="Secciones">
-    <a href="#calculadora">Calculadora</a><a href="#clima">Clima</a><a href="#ajustes">Avanzado</a><a href="#boxes">Cuándo para la IA</a><a href="#compuesto">Qué monta</a><a href="#fiable">Qué tan fiable es</a>
+    <a href="#calculadora">Calculadora</a><a href="#clima">Clima</a><a href="#ajustes">Avanzado</a><a href="#boxes">Cuándo para la IA</a><a href="#compuesto">Qué monta</a><a href="#fiable">Qué tan fiable es</a><a href="../configuracion/">Configuración del coche</a>
   </nav>
 </div></header>
 
@@ -160,7 +160,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
       <label for="circuit">Circuito<select id="circuit"></select></label>
       <label for="dist">Duración<select id="dist"><option value="100">100 %</option><option value="50">50 %</option><option value="35">35 %</option><option value="25">25 %</option><option value="10">10 %</option><option value="5">5 %</option></select></label>
       <label for="laps">Vueltas<input id="laps" type="number" min="3" max="200" step="1"></label>
-      <label for="cons">Consumo %<input id="cons" type="number" min="50" max="150" step="5" value="80"></label>
+      <label for="cons">Consumo %<input id="cons" type="number" min="10" max="150" step="5" value="100"></label>
       <label for="diff">Diferencia de consumo %<input id="diff" type="number" min="50" max="150" step="5" value="100"></label>
       <label for="floor">Salud mínima %<input id="floor" type="number" min="10" max="70" step="5" value="40"></label>
     </div>
@@ -216,9 +216,9 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
 
 <section id="ajustes">
   <h2>Los ajustes de Avanzado</h2>
-  <p class="lead">Los neumáticos tienen tres ajustes, de 50 % a 150 %.</p>
+  <p class="lead">El consumo va de 10 % a 150 % (por defecto 100 %); las dos diferencias, de 50 % a 150 %.</p>
   <div class="tips">
-    <div><b>Consumo de neumáticos</b>Multiplica el desgaste de los tres. Al 150 % se gastan un 50 % más rápido; al 50 %, la mitad.</div>
+    <div><b>Consumo de neumáticos</b>Multiplica el desgaste de los tres. Al 150 % se gastan un 50 % más rápido; al 10 %, casi nada: nadie necesita parar.</div>
     <div><b>Diferencia de consumo</b>Cambia cuánto aguantan el medio y el duro frente al blando. El blando no cambia.</div>
     <div><b>Diferencia de rendimiento</b>No cambia el desgaste. Afecta al coche en pista; no se pudo medir cuántos segundos.</div>
   </div>
@@ -288,7 +288,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
   <ul class="facts">
     <li>Las reglas salen del análisis del juego, versión 7.18. No son información oficial del desarrollador.</li>
     <li>No se han comprobado mirando una carrera en marcha, y algunas condiciones se deducen por su nombre.</li>
-    <li>Solo el blando se midió, en una carrera que se supone corrida con consumo 80 %. El medio y el duro salen de la fórmula del juego; en esa carrera el duro se gastó mucho más (3,1 %).</li>
+    <li>Solo el blando se midió, en una carrera que se supone corrida con el consumo por defecto (100 %): cuadra con la fórmula del juego y con que la IA paraba. El medio y el duro salen de la fórmula del juego; en esa carrera el duro se gastó mucho más (3,1 %).</li>
     <li>El desgaste en lluvia sale solo de la fórmula del juego: no se ha medido.</li>
     <li>Se usa el mismo desgaste en los 36 circuitos; en la práctica cambia de pista a pista.</li>
     <li>Las vueltas de las carreras cortas son aproximadas: compruébalas en el juego y corrígelas arriba.</li>
@@ -302,12 +302,12 @@ const TRACKS=[{"name":"Baréin","laps":57,"rain":0.0},{"name":"Arabia Saudita","
 /* Reglas de neumáticos de Monoposto 7.18, leídas del código del juego. */
 const FACTOR = { 5: 1, 10: 1, 25: 4, 35: 3, 50: 2, 100: 1 }; // distancia % -> multiplicador de desgaste
 const SETS = { 2: 3, 3: 2, 4: 2, 7: 4, 8: 3 };                 // juegos por piloto
-const MEASURED = 80;                                           // consumo con el que se midió el blando
+const MEASURED = 100;                                          // consumo con el que se midió el blando
 const SOFT = 3.16;                                             // % por vuelta del blando, medido
 const DRY = [2, 3, 4];
 const WET_TYRE = { inter: 7, wet: 8 };
 
-const clampPct = (v, d) => Math.min(150, Math.max(50, Number(v) || d));
+const clampPct = (v, d, lo = 50) => Math.min(150, Math.max(lo, Number(v) || d));
 
 /* % de salud por vuelta de cada compuesto. Solo el blando es medido; el resto sale de la fórmula. */
 function wearRates(cons, diff, dist) {
@@ -510,7 +510,7 @@ function read() {
   const dist = +$("dist").value;
   const laps = Math.min(200, Math.max(3, Math.round(+$("laps").value) || 3));
   const floor = Math.min(70, Math.max(10, +$("floor").value || 40));
-  const cons = clampPct($("cons").value, 80), diff = clampPct($("diff").value, 100);
+  const cons = clampPct($("cons").value, 100, 10), diff = clampPct($("diff").value, 100);
   const segs = segments(laps, $("w1").value, $("change").value, $("w2nd").value);
   return { track, dist, laps, floor, cons, diff, segs };
 }
@@ -635,7 +635,7 @@ update();
 
 /* tablas fijas */
 $("difftable").innerHTML = "<tr><th>Diferencia</th><th>Blando</th><th>Medio</th><th>Duro</th></tr>" + [50, 75, 100, 125, 150].map((d) => `<tr class="${d === 100 ? "base" : ""}"><td>${d} %</td>` + [2, 3, 4].map((t) => { const v = (1 - 0.25 * (t - 2) * d / 100) * 100; return `<td class="${C[t].k}">${Math.round(v)} %<div class="meter"><i style="width:${v}%"></i></div></td>`; }).join("") + "</tr>").join("");
-$("constable").innerHTML = "<tr><th>Consumo</th><th>Blando</th><th>Medio</th><th>Duro</th></tr>" + [50, 80, 100, 125, 150].map((c) => { const w = wearRates(c, 100, 100); return `<tr class="${c === 80 ? "base" : ""}"><td>${c} %</td>` + [2, 3, 4].map((t) => `<td>${limitLaps(w[t], 40)} vueltas</td>`).join("") + "</tr>"; }).join("");
+$("constable").innerHTML = "<tr><th>Consumo</th><th>Blando</th><th>Medio</th><th>Duro</th></tr>" + [10, 50, 100, 125, 150].map((c) => { const w = wearRates(c, 100, 100); return `<tr class="${c === 100 ? "base" : ""}"><td>${c} %</td>` + [2, 3, 4].map((t) => `<td>${limitLaps(w[t], 40)} vueltas</td>`).join("") + "</tr>"; }).join("");
 const lo = 55, hi = 125, px = (v) => ((v - lo) / (hi - lo)) * 100;
 $("temps").innerHTML = [["Blando", "soft", 85, 109, 110], ["Medio", "medium", 91, 115, 116], ["Duro", "hard", 97, 121, 122], ["Intermedio", "inter", 70, 94], ["Lluvia", "wet", 60, 84]]
   .map(([n, k, a, b, m]) => `<span>${n}</span><div class="track"><div class="r ${k}" style="left:${px(a)}%;width:${px(b) - px(a)}%">${a}–${b}</div>${m ? `<div class="m" style="left:${px(m)}%"></div>` : ""}</div>`).join("") +
