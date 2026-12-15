@@ -187,7 +187,7 @@ footer{margin-top:50px;border-top:1px solid var(--line);padding:18px 0 34px;colo
   <div class="panel">
     <div class="controls">
       <label for="ctrack">Circuito<select id="ctrack"></select></label>
-      <label for="cstyle">Estilo de manejo<select id="cstyle"><option value="conservador">Conservador</option><option value="equilibrado" selected>Equilibrado</option><option value="agresivo">Agresivo</option></select></label>
+      <label for="cstyle">Estilo de manejo<select id="cstyle"><option value="conservador">Conservador</option><option value="equilibrado" selected>Equilibrado</option><option value="agresivo">Agresivo</option><option value="goat">GOAT (al límite)</option></select></label>
       <label for="cwet">Clima<select id="cwet"><option value="dry">Seco</option><option value="wet">Lluvia</option></select></label>
     </div>
     <p class="note" id="ckind"></p>
@@ -348,6 +348,8 @@ const STYLES = {
     text: "Punto de partida para la mayoría de pilotos." },
   agresivo: { legacy: 0, help: 0, wing: -0.1, brake: 0.5, antispin: 0.2, grip: 0.5, steer: 1.5, accel: 0.7, brakep: 0.75,
     text: "Busca velocidad punta y frenadas al límite para adelantar. Pide más precisión." },
+  goat: { legacy: 0, help: 0, wing: -0.2, brake: 0.55, antispin: 0.05, grip: 0.45, steer: 1.7, accel: 0.85, brakep: 0.85,
+    text: "Todo al límite para sacar lo máximo del coche: mínimo alerón, freno algo atrás para rotar, casi sin antipatinaje y sin ayudas. Solo para pilotos muy finos: un error cuesta caro." },
 };
 
 function recommend(track, style, wet) {
