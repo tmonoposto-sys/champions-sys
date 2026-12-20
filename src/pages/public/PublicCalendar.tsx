@@ -2,10 +2,10 @@ import React from "react";
 import { usePublicChampionship } from "./PublicLayout";
 import { Calendar } from "lucide-react";
 import { RaceCard } from "@/components/RaceCard";
-import { championshipRaces } from "@shared/scoring.js";
+import { championshipOrderBefore, championshipRaces } from "@shared/scoring.js";
 
 const PublicCalendar: React.FC = () => {
-  const { drivers, races, results, getDriverById, getTeamById, getCircuitInfo } = usePublicChampionship();
+  const { teams, drivers, races, results, getDriverById, getTeamById, getCircuitInfo } = usePublicChampionship();
 
   return (
     <div className="min-h-screen bg-background">
@@ -34,6 +34,7 @@ const PublicCalendar: React.FC = () => {
                 getTeamById={getTeamById}
                 getCircuitInfo={getCircuitInfo}
                 drivers={drivers}
+                championshipOrder={championshipOrderBefore(gp, teams, drivers, races, results)}
               />
             ))}
           </div>

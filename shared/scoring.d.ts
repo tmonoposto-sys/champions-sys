@@ -68,6 +68,7 @@ export function mergeTeamSnapshot(existing: Record<string, string> | null | unde
 export interface TeamPointsGroup { teamId: string; rounds: number[]; points: number }
 export interface StandingRow { points: number; wins: number; second: number; third: number; [key: string]: unknown }
 export function buildStandings(teams?: any[], drivers?: any[], races?: any[], results?: ResultLike[]): { drivers: StandingRow[]; constructors: StandingRow[] };
+export function championshipOrderBefore(race: any, teams?: any[], drivers?: any[], races?: any[], results?: ResultLike[]): string[];
 export function isTiedForFirst(sortedRows: StandingRow[]): boolean;
 export function pointsByTeam(driverId: string, races: Array<RaceLike & { order: number }>, results: ResultLike[], drivers?: DriverLike[]): TeamPointsGroup[];
 export function maxDriverPoints(race: RaceLike): number;

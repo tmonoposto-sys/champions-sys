@@ -204,6 +204,13 @@ export const buildStandings = (teams = [], drivers = [], races = [], results = [
   return { drivers: driversSorted, constructors: constructorsSorted };
 };
 
+// Orden del campeonato de pilotos justo antes de una carrera (ids). Ordena en la parrilla a quien no marcó tiempo;
+// al no contar esa carrera ni las siguientes, la parrilla de una carrera ya corrida no cambia después.
+export const championshipOrderBefore = (race, teams = [], drivers = [], races = [], results = []) => {
+  const previous = races.filter((item) => (item.order ?? 0) < (race?.order ?? 0));
+  return buildStandings(teams, drivers, previous, results).drivers.map((row) => row.driverId);
+};
+
 // Dos o más primeros con todo igual: no hay campeón automático.
 export const isTiedForFirst = (sortedRows) =>
   sortedRows.length > 1 && compareTiebreak(sortedRows[0], sortedRows[1]) === 0;

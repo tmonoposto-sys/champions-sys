@@ -8,6 +8,7 @@ import {
   mergeTeamSnapshot,
   pointsByTeam,
   buildStandings,
+  championshipOrderBefore,
   isTiedForFirst,
 } from './scoring.js';
 
@@ -90,4 +91,18 @@ test('la escudería conserva sus puntos y el piloto suma todo', () => {
     { teamId: 'T1', rounds: [1], points: 25 },
     { teamId: 'T2', rounds: [2], points: 25 },
   ]);
+});
+
+test('championshipOrderBefore ordena por el campeonato previo y no cuenta esa carrera ni las siguientes', () => {
+  const grid = ['a', 'b', 'c'].map((id) => ({ _id: id, teamId: 'T1', estado: 'Titular' }));
+  const calendar = [{ _id: 'p0', order: 1, isPreseason: true }, { _id: 'g1', order: 2 }, { _id: 'g2', order: 3 }, { _id: 'g3', order: 4 }];
+  const done = [
+    { raceId: 'p0', race: ['b', 'a', 'c'] },
+    { raceId: 'g1', race: ['c', 'a', 'b'] },
+    { raceId: 'g2', race: ['b', 'a', 'c'] },
+  ];
+  const order = (race) => championshipOrderBefore(race, [], grid, calendar, done);
+  assert.deepEqual(order(calendar[1]), ['a', 'b', 'c']); // sin puntos: orden de registro (la pretemporada no cuenta)
+  assert.deepEqual(order(calendar[2]), ['c', 'a', 'b']);
+  assert.deepEqual(order(calendar[3]), ['b', 'c', 'a']); // b y c empatan en todo: orden de registro
 });

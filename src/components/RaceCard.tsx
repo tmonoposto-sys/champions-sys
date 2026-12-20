@@ -17,9 +17,11 @@ interface Props {
   getTeamById: (teamId: string) => Team | undefined;
   getCircuitInfo?: (circuitId: string) => CircuitInfo;
   drivers: Driver[];
+  // Ids de pilotos según el campeonato antes de esta carrera: ordena a los titulares sin tiempo
+  championshipOrder?: string[];
 }
 
-export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInfo, drivers }: Props) => {
+export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInfo, drivers, championshipOrder = [] }: Props) => {
   const [expanded, setExpanded] = useState(false);
   const [gapMode, setGapMode] = useState<'leader' | 'interval'>('leader');
   const hasResults = !!result?.qualifying?.length;
@@ -55,8 +57,13 @@ export const RaceCard = ({ gp, result, getDriverById, getTeamById, getCircuitInf
     };
   }).filter(Boolean);
 
+  const championshipPlace = (driverId: string) => {
+    const place = championshipOrder.indexOf(driverId);
+    return place === -1 ? championshipOrder.length : place;
+  };
   const driversWithoutTime = drivers.filter(d => d.estado == "Titular")
     .filter(d => !(result?.qualifying ?? [])?.some(q => q.driverId === d._id))
+    .sort((a, b) => championshipPlace(a._id) - championshipPlace(b._id))
     .map(d => ({
       ...d,
       time: "--:--",
